@@ -15,10 +15,17 @@
  * with this program; if not, write to the Free Software Foundation, Inc.,
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
+#ifdef KD_MD
+// Changed in 2026 for the Mega Drive / Genesis, see genesis.md
+#endif // KD_MD
 
 // KD_ACT1.C
+#ifndef KD_MD
 #include "KD_DEF.H"
 #pragma hdrstop
+#else // KD_MD
+#include "kd_def.h"
+#endif // KD_MD
 
 
 /*
@@ -379,7 +386,9 @@ extern	statetype s_pooffrom7;
 
 extern	statetype s_bonus1;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_flower1  	 = {FLOWER1SPR,FLOWER1SPR,stepthink,false,
 	false,20, 0,0, FlowerThink, NULL, DrawReact, &s_flower2};
@@ -419,7 +428,9 @@ statetype s_pooffrom7  	 = {POOF4SPR,POOF4SPR,step,false,
 	false,10, 0,0, NULL, NULL, DrawReact2, NULL};
 
 
+#ifndef KD_MD
 #pragma warn +sus
+#endif // KD_MD
 
 
 /*
@@ -435,7 +446,11 @@ void ChangeToFlower (objtype *ob)
 	SD_PlaySound (FLOWERPOWERSND);
 	ob->y = ob->bottom-TILEGLOBAL*2;
 	ob->temp1 = (int)ob->obclass;
+#ifndef KD_MD
 	ob->temp2 = (int)ob->state;
+#else // KD_MD
+	ob->wasstate = ob->state;		// a pointer does not fit in an int here
+#endif // KD_MD
 	ob->temp3 = 0;
 	ob->needtoclip = true;
 	ob->obclass = inertobj;
@@ -465,7 +480,11 @@ void FlowerThink (objtype *ob)
 	{
 		GetNewObj (true);
 		new->active = allways;
+#ifndef KD_MD
 		new->temp1 = (int)ob;
+#else // KD_MD
+		new->temp1 = (int)(long)ob;
+#endif // KD_MD
 		new->x = ob->x;
 		new->y = ob->y;
 		NewState (new,&s_pooffrom1);
@@ -489,10 +508,18 @@ void ChangeFromFlower (objtype *ob)
 	unsigned	oldbottom;
 
 	SD_PlaySound (UNFLOWERPOWERSND);
+#ifndef KD_MD
 	flower = (objtype *)ob->temp1;
+#else // KD_MD
+	flower = OBJECT(ob->temp1);
+#endif // KD_MD
 
 	oldbottom = flower->bottom;
+#ifndef KD_MD
 	ChangeState (flower,(statetype *)flower->temp2);
+#else // KD_MD
+	ChangeState (flower,flower->wasstate);
+#endif // KD_MD
 	flower->y += oldbottom - flower->bottom;
 
 	flower->obclass = flower->temp1;
@@ -516,15 +543,19 @@ void BonusThink (objtype *ob);
 
 extern	statetype s_bonus1;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_bonus  	 = {NULL,NULL,step,false,
 	false,20, 0,0, BonusThink, NULL, DrawReact2, &s_bonus};
 
 statetype s_bonusrise  	 = {NULL,NULL,slide,false,
 	false,40, 0,8, NULL, NULL, DrawReact3, NULL};
+#ifndef KD_MD
 
 #pragma warn +sus
+#endif // KD_MD
 
 /*
 ====================
@@ -604,7 +635,9 @@ extern	statetype s_broccosmash7;
 extern	statetype s_broccosmash8;
 extern	statetype s_broccosmash9;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_broccowalk1	 = {BROCCOLASHRUNL1SPR,BROCCOLASHRUNR1SPR,step,false,
 	true,7, 128,0, BroccoThink, NULL, WalkReact, &s_broccowalk2};
@@ -633,8 +666,10 @@ statetype s_broccosmash8 = {BROCCOLASHRUNL1SPR,BROCCOLASHRUNR1SPR,step,true,
 	false,6, 0,0, BroccoGetUp, NULL, DrawReact, &s_broccosmash9};
 statetype s_broccosmash9 = {BROCCOLASHRUNL1SPR,BROCCOLASHRUNR1SPR,step,true,
 	false,6, 128,0, NULL, NULL, WalkReact, &s_broccowalk1};
+#ifndef KD_MD
 
 #pragma warn +sus
+#endif // KD_MD
 
 /*
 ====================
@@ -738,14 +773,18 @@ void TomatReact (objtype *ob);
 extern	statetype s_tomatbounce;
 extern	statetype s_tomatbounce2;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_tomatbounce	 = {TOMATOOTHL1SPR,TOMATOOTHR1SPR,stepthink,false,
 	false,20, 0,0, TomatBounceThink, NULL, TomatReact, &s_tomatbounce2};
 statetype s_tomatbounce2 = {TOMATOOTHL2SPR,TOMATOOTHR2SPR,stepthink,false,
 	false,20, 0,0, TomatBounceThink, NULL, TomatReact, &s_tomatbounce};
+#ifndef KD_MD
 
 #pragma warn +sus
+#endif // KD_MD
 
 /*
 ====================
@@ -864,7 +903,9 @@ extern	statetype s_carrotwalk4;
 
 extern	statetype s_carrotleap;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_carrotwalk1	 = {CARROTRUNL1SPR,CARROTRUNR1SPR,step,false,
 	true,5, 128,0, NULL, NULL, CarrotReact, &s_carrotwalk2};
@@ -877,8 +918,10 @@ statetype s_carrotwalk4	 = {CARROTRUNL4SPR,CARROTRUNR4SPR,step,false,
 
 statetype s_carrotleap	 = {CARROTLEAPL1SPR,CARROTLEAPR1SPR,think,false,
 	false,0, 0,0, ProjectileThink, NULL, CarrotAirReact, NULL};
+#ifndef KD_MD
 
 #pragma warn +sus
+#endif // KD_MD
 
 /*
 ====================
@@ -912,7 +955,9 @@ void SpawnCarrot (int tilex, int tiley)
 
 void CarrotReact (objtype *ob)
 {
+#ifndef KD_MD
 	unsigned x, width, bot, far *map;
+#endif // KD_MD
 
 	if (ob->xdir == 1 && ob->hitwest)
 	{
@@ -972,7 +1017,9 @@ extern	statetype s_asparwalk2;
 extern	statetype s_asparwalk3;
 extern	statetype s_asparwalk4;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_asparwalk1	 = {ASPARAGUSRUNL1SPR,ASPARAGUSRUNR1SPR,step,true,
 	true,3, 100,0, NULL, NULL, WalkReact, &s_asparwalk2};
@@ -982,8 +1029,10 @@ statetype s_asparwalk3	 = {ASPARAGUSRUNL3SPR,ASPARAGUSRUNR3SPR,step,true,
 	true,3, 100,0, NULL, NULL, WalkReact, &s_asparwalk4};
 statetype s_asparwalk4	 = {ASPARAGUSRUNL4SPR,ASPARAGUSRUNR4SPR,step,false,
 	true,3, 100,0, NULL, NULL, WalkReact, &s_asparwalk1};
+#ifndef KD_MD
 
 #pragma warn +sus
+#endif // KD_MD
 
 /*
 ====================
@@ -1022,7 +1071,9 @@ extern	statetype s_grapefall;
 extern	statetype s_grapesit;
 extern	statetype s_graperise;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_grapewait	= {GRAPEONVINESPR,GRAPEONVINESPR,think,false,
 	false,0, 0,0, GrapeThink, NULL, DrawReact, NULL};
@@ -1034,8 +1085,10 @@ statetype s_grapesit	= {GRAPEONVINESPR,GRAPEONVINESPR,step,false,
 	false,30, 0,0, NULL, NULL, DrawReact, &s_graperise};
 statetype s_graperise	= {GRAPEONVINESPR,GRAPEONVINESPR,slide,false,
 	false,0, 0,-16, NULL, NULL, GrapeRiseReact, NULL};
+#ifndef KD_MD
 
 #pragma warn +sus
+#endif // KD_MD
 
 /*
 ====================
@@ -1068,7 +1121,11 @@ void SpawnGrape (int tilex, int tiley)
 
 void GrapeThink (objtype *ob)
 {
+#ifndef KD_MD
 	unsigned y,starty,endy, far *map;
+#else // KD_MD
+	unsigned y,starty,endy;
+#endif // KD_MD
 
 	if (player->left > ob->right
 		|| player->right < ob->left
@@ -1081,9 +1138,14 @@ void GrapeThink (objtype *ob)
 	starty = ob->tilebottom;
 	endy = player->tiletop;
 
+#ifndef KD_MD
 	map = mapsegs[1] + mapbwidthtable[starty]/2 + ob->tilemidx;
 	for (y = starty ; y<endy ; y++,map+=mapwidth)
 		if (tinf[NORTHWALL+*map])
+#else // KD_MD
+	for (y = starty ; y<endy ; y++)
+		if (tinf_NORTH[TILE(1,ob->tilemidx,y)])
+#endif // KD_MD
 			return;
 
 	ob->state = &s_grapefall;
@@ -1127,4 +1189,6 @@ void GrapeFallReact (objtype *ob)
 	}
 	PLACESPRITE;
 }
+#ifndef KD_MD
 
+#endif // KD_MD

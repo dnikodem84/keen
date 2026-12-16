@@ -15,10 +15,17 @@
  * with this program; if not, write to the Free Software Foundation, Inc.,
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
+#ifdef KD_MD
+// Changed in 2026 for the Mega Drive / Genesis, see genesis.md
+#endif // KD_MD
 
 // KD_ACT1.C
+#ifndef KD_MD
 #include "KD_DEF.H"
 #pragma hdrstop
+#else // KD_MD
+#include "kd_def.h"
+#endif // KD_MD
 
 
 /*
@@ -59,7 +66,9 @@ extern	statetype s_taterattack1;
 extern	statetype s_taterattack2;
 extern	statetype s_taterattack3;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_taterwalk1	= {TATERTROOPWALKL1SPR,TATERTROOPWALKR1SPR,step,false,
 	true,10, 128,0, TaterThink, NULL, WalkReact, &s_taterwalk2};
@@ -76,8 +85,10 @@ statetype s_taterattack2= {TATERTROOPLUNGEL2SPR,TATERTROOPLUNGER2SPR,step,false,
 	false,20, 0,0, NULL, NULL, DrawReact, &s_taterattack3};
 statetype s_taterattack3= {TATERTROOPLUNGEL1SPR,TATERTROOPLUNGER1SPR,step,false,
 	false,8, 0,0, NULL, NULL, DrawReact, &s_taterwalk1};
+#ifndef KD_MD
 
 #pragma warn +sus
+#endif // KD_MD
 
 /*
 ====================
@@ -178,14 +189,18 @@ extern	statetype s_cartroll2;
 
 void CartReact (objtype *ob);
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_cartroll1	= {CANTCARTL1SPR,CANTCARTL1SPR,slide,true,
 	false,5, 32,0, NULL, NULL, CartReact, &s_cartroll2};
 statetype s_cartroll2	= {CANTCARTL2SPR,CANTCARTL2SPR,slide,true,
 	false,5, 32,0, NULL, NULL, CartReact, &s_cartroll1};
+#ifndef KD_MD
 
 #pragma warn +sus
+#endif // KD_MD
 
 /*
 ====================
@@ -220,7 +235,9 @@ void SpawnCart (int tilex, int tiley)
 
 void CartReact (objtype *ob)
 {
+#ifndef KD_MD
 	unsigned far *map;
+#endif // KD_MD
 
 	if (ob->xdir == 1 && ob->hitwest)
 	{
@@ -231,6 +248,7 @@ void CartReact (objtype *ob)
 		ob->xdir = 1;
 	}
 
+#ifndef KD_MD
 	map = mapsegs[1] + mapbwidthtable[ob->tilebottom+1]/2;
 	if (ob->xdir == 1)
 		map += ob->tileright;
@@ -238,6 +256,9 @@ void CartReact (objtype *ob)
 		map += ob->tileleft;
 
 	if ( !tinf[NORTHWALL + *map] )
+#else // KD_MD
+	if ( !tinf_NORTH[TILE(1,ob->xdir == 1 ? ob->tileright : ob->tileleft,ob->tilebottom+1)] )
+#endif // KD_MD
 		ob->xdir = -ob->xdir;
 
 	PLACESPRITE;
@@ -277,7 +298,9 @@ extern	statetype s_frenchythrow3;
 extern	statetype s_fry1;
 extern	statetype s_fry2;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_frenchywalk1	= {FRENCHYRUNL1SPR,FRENCHYRUNR1SPR,step,false,
 	true,10, 128,0, FrenchyThink, NULL, WalkReact, &s_frenchywalk2};
@@ -308,9 +331,11 @@ statetype s_fry1		= {FRENCHFRY1SPR,FRENCHFRY1SPR,stepthink,false,
 	false,4, 0,0, ProjectileThink, NULL, ProjectileReact, &s_fry2};
 statetype s_fry2		= {FRENCHFRY2SPR,FRENCHFRY2SPR,stepthink,false,
 	false,4, 0,0, ProjectileThink, NULL, ProjectileReact, &s_fry1};
+#ifndef KD_MD
 
 
 #pragma warn +sus
+#endif // KD_MD
 
 
 /*
@@ -471,7 +496,9 @@ extern	statetype s_melonseed2;
 extern	statetype s_melonseedd1;
 extern	statetype s_melonseedd2;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_melonside	= {MELONLIPSL1SPR,MELONLIPSR1SPR,step,false,
 	false,200, 0,0, NULL, NULL, DrawReact, &s_melonsidespit};
@@ -496,8 +523,10 @@ statetype s_melonseedd1	= {MELONSEEDD1SPR,MELONSEEDD1SPR,stepthink,false,
 	false,4, 0,0, ProjectileThink, NULL, ProjectileReact, &s_melonseedd2};
 statetype s_melonseedd2	= {MELONSEEDD2SPR,MELONSEEDD2SPR,stepthink,false,
 	false,4, 0,0, ProjectileThink, NULL, ProjectileReact, &s_melonseedd1};
+#ifndef KD_MD
 
 #pragma warn +sus
+#endif // KD_MD
 
 /*
 ====================
@@ -722,7 +751,9 @@ extern	statetype s_squasherjump2;
 
 extern	statetype s_squasherwait;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_squasherwalk1	= {SQUASHERWALKL1SPR,SQUASHERWALKR1SPR,step,false,
 	true,10, 128,0, SquasherThink, NULL, WalkReact, &s_squasherwalk2};
@@ -736,8 +767,10 @@ statetype s_squasherjump2	= {SQUASHERJUMPL2SPR,SQUASHERJUMPR2SPR,think,false,
 
 statetype s_squasherwait	= {SQUASHERJUMPL2SPR,SQUASHERJUMPR2SPR,step,false,
 	false,10, 0,0, ProjectileThink, NULL, DrawReact, &s_squasherwalk1};
+#ifndef KD_MD
 
 #pragma warn +sus
+#endif // KD_MD
 
 /*
 ====================
@@ -860,7 +893,9 @@ extern	statetype s_apelslide4;
 
 extern	statetype s_apelfall;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_apelwalk1	= {APELWALKL1SPR,APELWALKR1SPR,step,false,
 	true,10, 128,0, ApelThink, NULL, WalkReact, &s_apelwalk2};
@@ -885,8 +920,10 @@ statetype s_apelslide4	= {APELSLIDE4SPR,APELSLIDE4SPR,slide,false,
 
 statetype s_apelfall = {APELWALKL1SPR,APELWALKR1SPR,think,false,
 	false,0, 0,0, ProjectileThink, NULL, ApelFallReact, NULL};
+#ifndef KD_MD
 
 #pragma warn +sus
+#endif // KD_MD
 
 
 /*
@@ -920,8 +957,12 @@ void SpawnApel (int tilex, int tiley)
 
 void ApelThink (objtype *ob)
 {
+#ifndef KD_MD
 	int	x,y;
 	unsigned far *map;
+#else // KD_MD
+	int	y;
+#endif // KD_MD
 
 	if (ob->top > player->bottom || ob->bottom < player->top)
 	{
@@ -933,10 +974,14 @@ void ApelThink (objtype *ob)
 		else
 			y = ob->tiletop;
 
+#ifndef KD_MD
 		map = (unsigned _seg *)mapsegs[1]+
 			mapbwidthtable[y]/2 + ob->tilemidx;
 
 		if ((tinf[INTILE+*map]&0x7f) == 1)
+#else // KD_MD
+		if ((tinf_INTILE[TILE(1,ob->tilemidx,y)]&0x7f) == 1)
+#endif // KD_MD
 		{
 			ob->xmove = (ob->tilemidx<<G_T_SHIFT) - ob->x;
 			ob->ymove = 0;
@@ -971,12 +1016,16 @@ void ApelThink (objtype *ob)
 
 void ApelClimbThink (objtype *ob)
 {
+#ifndef KD_MD
 	unsigned far *map;
 
 	map = (unsigned _seg *)mapsegs[1]+
 		mapbwidthtable[ob->tiletop]/2 + ob->temp4;
 
 	if ((tinf[INTILE+*map]&0x7f) != 1)
+#else // KD_MD
+	if ((tinf_INTILE[TILE(1,ob->temp4,ob->tiletop)]&0x7f) != 1)
+#endif // KD_MD
 	{
 		ob->needtoclip = true;
 		ob->state = &s_apelfall;
@@ -994,12 +1043,16 @@ void ApelClimbThink (objtype *ob)
 
 void ApelSlideThink (objtype *ob)
 {
+#ifndef KD_MD
 	unsigned far *map;
 
 	map = (unsigned _seg *)mapsegs[1]+
 		mapbwidthtable[ob->tilebottom]/2 + ob->temp4;
 
 	if ((tinf[INTILE+*map]&0x7f) != 1)
+#else // KD_MD
+	if ((tinf_INTILE[TILE(1,ob->temp4,ob->tilebottom)]&0x7f) != 1)
+#endif // KD_MD
 	{
 		ob->needtoclip = true;
 		ob->state = &s_apelfall;
@@ -1057,7 +1110,9 @@ extern	statetype s_peabrainwalk2;
 extern	statetype s_peabrainwalk3;
 extern	statetype s_peabrainwalk4;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_peabrainfly	= {PEABRAINWALKL1SPR,PEABRAINWALKR1SPR,think,false,
 	false,0, 0,0, ProjectileThink, NULL, PeaFlyReact, NULL};
@@ -1070,8 +1125,10 @@ statetype s_peabrainwalk3	= {PEABRAINWALKL3SPR,PEABRAINWALKR3SPR,step,false,
 	true,10, 128,0, PeaBrainThink, NULL, WalkReact, &s_peabrainwalk4};
 statetype s_peabrainwalk4	= {PEABRAINWALKL4SPR,PEABRAINWALKR4SPR,step,false,
 	true,10, 128,0, PeaBrainThink, NULL, WalkReact, &s_peabrainwalk1};
+#ifndef KD_MD
 
 #pragma warn +sus
+#endif // KD_MD
 
 /*
 ====================
@@ -1149,7 +1206,9 @@ extern	statetype s_peapodwalk4;
 extern	statetype s_peapodspit1;
 extern	statetype s_peapodspit2;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_peapodwalk1	= {PEAPODRUNL1SPR,PEAPODRUNR1SPR,step,false,
 	true,10, 128,0, PeaPodThink, NULL, WalkReact, &s_peapodwalk2};
@@ -1164,8 +1223,10 @@ statetype s_peapodspit1	= {PEAPODSPITLSPR,PEAPODSPITRSPR,step,false,
 	true,30, 0,0, SpitPeaBrain, NULL, DrawReact, &s_peapodspit2};
 statetype s_peapodspit2	= {PEAPODSPITLSPR,PEAPODSPITRSPR,step,false,
 	true,30, 0,0, NULL, NULL, DrawReact, &s_peapodwalk1};
+#ifndef KD_MD
 
 #pragma warn +sus
+#endif // KD_MD
 
 /*
 ====================
@@ -1287,7 +1348,9 @@ extern	statetype s_deathboom4;
 extern	statetype s_deathboom5;
 extern	statetype s_deathboom6;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_boobuswalk1	= {BOOBUSWALKL1SPR,BOOBUSWALKR1SPR,step,false,
 	true,10, 128,0, BoobusThink, NULL, BoobusGroundReact, &s_boobuswalk2};
@@ -1320,9 +1383,11 @@ statetype s_deathboom5	= {POOF3SPR,POOF3SPR,step,false,
 	false,30, 0,0, ProjectileThink, NULL, DrawReact3, &s_deathboom6};
 statetype s_deathboom6	= {POOF4SPR,POOF4SPR,step,false,
 	false,30, 0,0, ProjectileThink, NULL, DrawReact3, NULL};
+#ifndef KD_MD
 
 
 #pragma warn +sus
+#endif // KD_MD
 
 /*
 ====================
@@ -1401,14 +1466,22 @@ void FinishThink (objtype *ob)
 void BoobusThink (objtype *ob)
 {
 	unsigned	move;
+#ifndef KD_MD
 	boolean	inline = false;
+#else // KD_MD
+	boolean	in_line = false;
+#endif // KD_MD
 
 	if (ob->left > player->right)
 		ob->xdir = -1;
 	else if (ob->right < player->left)
 		ob->xdir = 1;
 	else
+#ifndef KD_MD
 		inline = true;
+#else // KD_MD
+		in_line = true;
+#endif // KD_MD
 
 	if (player->top < ob->bottom && player->bottom > ob->top)
 	{
@@ -1418,7 +1491,11 @@ void BoobusThink (objtype *ob)
 	else
 	{
 	// above or below player, so get directly in line and jump
+#ifndef KD_MD
 		if (inline)
+#else // KD_MD
+		if (in_line)
+#endif // KD_MD
 		{
 			if (ob->y < player->y)
 			{

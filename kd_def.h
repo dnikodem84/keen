@@ -15,9 +15,13 @@
  * with this program; if not, write to the Free Software Foundation, Inc.,
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
+#ifdef KD_MD
+// Changed in 2026 for the Mega Drive / Genesis, see genesis.md
+#endif // KD_MD
 
 // KD_DEF.H
 
+#ifndef KD_MD
 #include "ID_HEADS.H"
 #include <BIOS.H>
 #include "SOFT.H"
@@ -26,6 +30,9 @@
 #define FRILLS	0			// Cut out frills for 360K - MIKE MAYNARD
 
 
+#else // KD_MD
+#include "kd_md.h"
+#endif // KD_MD
 /*
 =============================================================================
 
@@ -72,7 +79,11 @@ typedef	enum	{nothing,keenobj,powerobj,doorobj,
 	mushroomobj,squashobj,apelobj,peapodobj,peabrainobj,boobusobj,
 	shotobj,inertobj}	classtype;
 
+#ifndef KD_MD
 typedef struct
+#else // KD_MD
+typedef const struct
+#endif // KD_MD
 {
   int 		leftshapenum,rightshapenum;
   enum		{step,slide,think,stepthink,slidethink} progress;
@@ -85,7 +96,11 @@ typedef struct
   void (*think) ();
   void (*contact) ();
   void (*react) ();
+#ifndef KD_MD
   void *nextstate;
+#else // KD_MD
+  const void *nextstate;
+#endif // KD_MD
 } statetype;
 
 
@@ -130,11 +145,15 @@ typedef struct	objstruct
 	int			temp1,temp2,temp3,temp4;
 
 	void		*sprite;
+#ifdef KD_MD
+	statetype	*wasstate;			// what a flower was
+#endif // KD_MD
 
 	struct	objstruct	*next,*prev;
 } objtype;
 
 
+#ifndef KD_MD
 struct BitMapHeader {
 	unsigned int	w,h,x,y;
 	unsigned char	d,trans,comp,pad;
@@ -163,6 +182,9 @@ typedef struct {
 } BufferedIO;
 
 
+#else // KD_MD
+#define	OBJECT(i)	((objtype *)(0xFF0000UL | (unsigned)(i)))	// objects are in work RAM
+#endif // KD_MD
 
 /*
 =============================================================================
@@ -176,6 +198,7 @@ extern	char	str[80],str2[20];
 extern	boolean	singlestep,jumpcheat,godmode,tedlevel;
 extern	unsigned	tedlevelnum;
 
+#ifndef KD_MD
 void	DebugMemory (void);
 void	TestSprites(void);
 int		DebugKeys (void);
@@ -186,6 +209,9 @@ void	InitGame (void);
 void	main (void);
 
 
+#else // KD_MD
+void	Quit (const char *error);
+#endif // KD_MD
 /*
 =============================================================================
 
@@ -199,10 +225,14 @@ void	GameOver (void);
 void	DemoLoop (void);
 void	StatusWindow (void);
 void	NewGame (void);
+#ifndef KD_MD
 void	TEDDeath (void);
+#endif // KD_MD
 
+#ifndef KD_MD
 boolean	LoadGame (int file);
 boolean	SaveGame (int file);
+#endif // KD_MD
 void	ResetGame (void);
 
 /*
@@ -223,11 +253,20 @@ extern	ControlInfo	c;
 
 extern	objtype dummyobj;
 
+#ifndef KD_MD
 extern	char		*levelnames[21];
+#else // KD_MD
+extern	char		*const levelnames[21];
+void	LoadingBox (char *name);
+#endif // KD_MD
 
 void	CheckKeys (void);
 void	CalcInactivate (void);
 void 	InitObjArray (void);
+#ifdef KD_MD
+void	ClearObjArray (void);
+void	TakeObj (objtype *at,objtype *from);
+#endif // KD_MD
 void 	GetNewObj (boolean usedummy);
 void	RemoveObj (objtype *gone);
 void 	ScanInfoPlane (void);
@@ -345,6 +384,7 @@ extern	statetype s_deathwait2;
 extern	statetype s_deathwait3;
 extern	statetype s_deathboom1;
 extern	statetype s_deathboom2;
+#ifndef KD_MD
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -364,3 +404,4 @@ void bio_fillbuffer(BufferedIO *bio);
 void SwapLong(long far *Var);
 void SwapWord(unsigned int far *Var);
 void MoveGfxDst(short x, short y);
+#endif // KD_MD

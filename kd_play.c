@@ -15,11 +15,18 @@
  * with this program; if not, write to the Free Software Foundation, Inc.,
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
+#ifdef KD_MD
+// Changed in 2026 for the Mega Drive / Genesis, see genesis.md
+#endif // KD_MD
 
 // KD_PLAY.C
 
+#ifndef KD_MD
 #include "KD_DEF.H"
 #pragma	hdrstop
+#else // KD_MD
+#include "kd_def.h"
+#endif // KD_MD
 
 /*
 =============================================================================
@@ -73,7 +80,11 @@ ControlInfo	c;
 
 objtype dummyobj;
 
+#ifndef KD_MD
 char		*levelnames[21] =
+#else // KD_MD
+char		*const levelnames[21] =
+#endif // KD_MD
 {
 "The Land of Tuberia",
 "Horseradish Hill",
@@ -105,8 +116,13 @@ char		*levelnames[21] =
 =============================================================================
 */
 
+#ifndef KD_MD
 // for asm scaning of map planes
 unsigned	mapx,mapy,mapxcount,mapycount,maptile,mapspot;
+#else // KD_MD
+int			mapx,mapy,maptile;
+static boolean	nofloor;				// states are in ROM, so not state->pushtofloor
+#endif // KD_MD
 
 int			plummet;
 
@@ -125,6 +141,7 @@ int			inactivateleft,inactivateright,inactivatetop,inactivatebottom;
 int			fadecount;
 
 boolean		bombspresent;
+#ifndef KD_MD
 
 boolean		lumpneeded[NUMLUMPS];
 int			lumpstart[NUMLUMPS] =
@@ -166,6 +183,7 @@ APEL_LUMP_END,
 PEAS_LUMP_END,
 BOOBUS_LUMP_END,
 };
+#endif // KD_MD
 
 
 void	CheckKeys (void);
@@ -209,6 +227,12 @@ void CheckKeys (void)
 	if (screenfaded)			// don't do anything with a faded screen
 		return;
 
+#ifdef KD_MD
+	if (!Keyboard[sc_Space] && LastScan != sc_Escape)
+		return;
+	kd_play = false;
+
+#endif // KD_MD
 //
 // space for status screen
 //
@@ -221,11 +245,20 @@ void CheckKeys (void)
 	}
 
 //
+#ifndef KD_MD
 // pause key wierdness can't be checked as a scan code
+#else // KD_MD
+// F1-F7/ESC to enter control panel
+#endif // KD_MD
 //
+#ifndef KD_MD
 	if (Paused)
+#else // KD_MD
+	if (LastScan == sc_Escape)
+#endif // KD_MD
 	{
 		VW_FixRefreshBuffer ();
+#ifndef KD_MD
 		US_CenterWindow (8,3);
 		US_PrintCentered ("PAUSED");
 		VW_UpdateScreen ();
@@ -244,6 +277,9 @@ void CheckKeys (void)
 		US_CPrint ("Loading");
 		VW_UpdateScreen ();
 		US_ControlPanel();
+#else // KD_MD
+		US_ControlPanel();
+#endif // KD_MD
 		IN_ClearKeysDown();
 		if (restartgame)
 			playstate = resetgame;
@@ -252,6 +288,7 @@ void CheckKeys (void)
 
 		lasttimecount = TimeCount;
 	}
+#ifndef KD_MD
 
 //
 // F10-? debug keys
@@ -262,6 +299,9 @@ void CheckKeys (void)
 		lasttimecount = TimeCount;
 	}
 
+#else // KD_MD
+	kd_play = true;
+#endif // KD_MD
 }
 
 //===========================================================================
@@ -353,6 +393,42 @@ void InitObjArray (void)
 	scoreobj = new;
 }
 
+#ifdef KD_MD
+// loading a game: an empty list, then each object in its own place (0 the player, 1 the score)
+void ClearObjArray (void)
+{
+	InitObjArray ();
+	for (int i=0;i<MAXACTORS;i++)
+	{
+		objarray[i].prev = i+1 < MAXACTORS ? &objarray[i+1] : NULL;
+		objarray[i].next = NULL;
+	}
+	objfreelist = &objarray[0];
+	lastobj = NULL;
+	objectcount = 0;
+}
+
+void TakeObj (objtype *at,objtype *from)
+{
+	objtype	**free = &objfreelist;
+
+	while (*free && *free != at)
+		free = &(*free)->prev;
+	if (!*free)
+		Quit ("TakeObj: This saved game is damaged.");
+	*free = at->prev;
+	*at = *from;
+	if (lastobj)
+		lastobj->next = at;
+	at->prev = lastobj;
+	lastobj = at;
+	if (++objectcount == 1)
+		player = at;
+	else if (objectcount == 2)
+		scoreobj = at;
+}
+
+#endif // KD_MD
 //===========================================================================
 
 /*
@@ -442,7 +518,11 @@ void RemoveObj (objtype *gone)
 //===========================================================================
 
 
+#ifndef KD_MD
 void near HandleInfo (void)
+#else // KD_MD
+static void HandleInfo (void)
+#endif // KD_MD
 {
 	switch (maptile)
 	{
@@ -454,7 +534,9 @@ void near HandleInfo (void)
 		break;
 	case 19:
 		SpawnWorldKeen(mapx,mapy);
+#ifndef KD_MD
 		lumpneeded[WORLDKEENLUMP] = true;
+#endif // KD_MD
 		break;
 
 	case 31:
@@ -480,72 +562,100 @@ void near HandleInfo (void)
 	case 41:
 		SpawnBrocco(mapx,mapy);
 		new->active = false;
+#ifndef KD_MD
 		lumpneeded[BROCCOLUMP] = true;
+#endif // KD_MD
 		break;
 	case 42:
 		SpawnTomat(mapx,mapy);
 		new->active = false;
+#ifndef KD_MD
 		lumpneeded[TOMATLUMP] = true;
+#endif // KD_MD
 		break;
 	case 43:
 		SpawnCarrot(mapx,mapy);
 		new->active = false;
+#ifndef KD_MD
 		lumpneeded[CARROTLUMP] = true;
+#endif // KD_MD
 		break;
 	case 45:
 		SpawnAspar(mapx,mapy);
 		new->active = false;
+#ifndef KD_MD
 		lumpneeded[ASPARLUMP] = true;
+#endif // KD_MD
 		break;
 	case 46:
 		SpawnGrape(mapx,mapy);
 		new->active = false;
+#ifndef KD_MD
 		lumpneeded[GRAPELUMP] = true;
+#endif // KD_MD
 		break;
 	case 47:
 		SpawnTater(mapx,mapy);
 		new->active = false;
+#ifndef KD_MD
 		lumpneeded[TATERLUMP] = true;
+#endif // KD_MD
 		break;
 	case 48:
 		SpawnCart(mapx,mapy);
+#ifndef KD_MD
 		lumpneeded[CARTLUMP] = true;
+#endif // KD_MD
 		break;
 	case 49:
 		SpawnFrenchy(mapx,mapy);
 		new->active = false;
+#ifndef KD_MD
 		lumpneeded[FRENCHYLUMP] = true;
+#endif // KD_MD
 		break;
 	case 50:
 	case 51:
 	case 52:
 		SpawnMelon(mapx,mapy,maptile-50);
 		new->active = false;
+#ifndef KD_MD
 		lumpneeded[MELONLUMP] = true;
+#endif // KD_MD
 		break;
 	case 57:
 		SpawnSquasher(mapx,mapy);
 		new->active = false;
+#ifndef KD_MD
 		lumpneeded[SQUASHLUMP] = true;
+#endif // KD_MD
 		break;
 	case 58:
 		SpawnApel(mapx,mapy);
 		new->active = false;
+#ifndef KD_MD
 		lumpneeded[APELLUMP] = true;
+#endif // KD_MD
 		break;
 	case 59:
 		SpawnPeaPod(mapx,mapy);
 		new->active = false;
+#ifndef KD_MD
 		lumpneeded[PEALUMP] = true;
+#endif // KD_MD
 		break;
 	case 60:
 		SpawnPeaBrain(mapx,mapy);
 		new->active = false;
+#ifndef KD_MD
 		lumpneeded[PEALUMP] = true;
+#endif // KD_MD
 		break;
 	case 61:
 		SpawnBoobus(mapx,mapy);
+#ifndef KD_MD
 		lumpneeded[BOOBUSLUMP] = true;
+#endif // KD_MD
 		break;
 	}
 
@@ -565,12 +675,15 @@ void near HandleInfo (void)
 
 void ScanInfoPlane (void)
 {
+#ifndef KD_MD
 	unsigned	x,y,i,j;
 	int			tile;
 	unsigned	far	*start;
+#endif // KD_MD
 
 	InitObjArray();			// start spawning things with a clean slate
 
+#ifndef KD_MD
 	memset (lumpneeded,0,sizeof(lumpneeded));
 
 #if 0
@@ -618,6 +731,12 @@ nothing:
 		if (lumpneeded[i])
 			for (j=lumpstart[i];j<=lumpend[i];j++)
 				CA_MarkGrChunk(j);
+#else // KD_MD
+	for (mapy=0;mapy<mapheight;mapy++)
+		for (mapx=0;mapx<mapwidth;mapx++)
+			if ((maptile = TILE(2,mapx,mapy)) != 0)
+				HandleInfo ();
+#endif // KD_MD
 }
 
 //===========================================================================
@@ -635,8 +754,13 @@ nothing:
 
 void PatchWorldMap (void)
 {
+#ifndef KD_MD
 	unsigned	size,spot,info,foreground;
+#else // KD_MD
+	unsigned	x,y,info,foreground;
+#endif // KD_MD
 
+#ifndef KD_MD
 	size = mapwidth*mapheight;
 	spot = 0;
 	do
@@ -644,21 +768,47 @@ void PatchWorldMap (void)
 		info = *(mapsegs[2] + spot);
 		// finished a city here?
 		if (info>=3 && info<=18 && gamestate.leveldone[info-2])
+#else // KD_MD
+	for (y=0;y<mapheight;y++)
+		for (x=0;x<mapwidth;x++)
+#endif // KD_MD
 		{
+#ifndef KD_MD
 			*(mapsegs[2] + spot) = 0;
 			foreground = *(mapsegs[1] + spot);
 			if (foreground == 130)
 				*(mapsegs[1]+spot) = 0;	// not blocking now
 			else if (foreground == 90)
+#else // KD_MD
+			info = TILE(2,x,y);
+			// finished a city here?
+			if (info>=3 && info<=18 && gamestate.leveldone[info-2])
+#endif // KD_MD
 			{
+#ifndef KD_MD
 			// plant done flag
 				*(mapsegs[1]+spot) = 133;
 				*(mapsegs[1]+(spot-mapwidth-1)) = 131;
 				*(mapsegs[1]+(spot-mapwidth)) = 132;
+#else // KD_MD
+				SETTILE(2,x,y,0);
+				foreground = TILE(1,x,y);
+				if (foreground == 130)
+					SETTILE(1,x,y,0);	// not blocking now
+				else if (foreground == 90)
+				{
+				// plant done flag
+					SETTILE(1,x,y,133);
+					SETTILE(1,x-1,y-1,131);
+					SETTILE(1,x,y-1,132);
+				}
+#endif // KD_MD
 			}
 		}
+#ifndef KD_MD
 		spot++;
 	} while (spot<size);
+#endif // KD_MD
 }
 
 //===========================================================================
@@ -739,8 +889,13 @@ void 	SetupGameLevel (boolean loadnow)
 			US_PrintCentered ("Boobus Bombs Near!");
 			VW_UpdateScreen ();
 		}
+#ifndef KD_MD
 		CA_CacheMarks (levelnames[mapon], 0);
+#else // KD_MD
+		LoadingBox (levelnames[mapon]);
+#endif // KD_MD
 	}
+#ifndef KD_MD
 
 #if 0
 	VW_FixRefreshBuffer ();
@@ -751,6 +906,7 @@ void 	SetupGameLevel (boolean loadnow)
 	VW_UpdateScreen ();
 	IN_Ack ();
 #endif
+#endif // KD_MD
 
 	if (mapon!=20 && loadnow)			// map 20 is the title screen
 	{
@@ -907,7 +1063,11 @@ void MoveObjHoriz (objtype *ob, int xmove)
 
 // walltype / x coordinate (0-15)
 
+#ifndef KD_MD
 int	wallclip[8][16] = {			// the height of a given point in a tile
+#else // KD_MD
+static const int	wallclip[8][16] = {			// the height of a given point in a tile
+#endif // KD_MD
 { 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256},
 {   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0},
 {   0,0x08,0x10,0x18,0x20,0x28,0x30,0x38,0x40,0x48,0x50,0x58,0x60,0x68,0x70,0x78},
@@ -919,7 +1079,9 @@ int	wallclip[8][16] = {			// the height of a given point in a tile
 };
 
 // assignment within ifs are used heavily here, so turn off the warning
+#ifndef KD_MD
 #pragma warn -pia
+#endif // KD_MD
 
 /*
 ===========================
@@ -931,18 +1093,31 @@ int	wallclip[8][16] = {			// the height of a given point in a tile
 
 void ClipToEnds (objtype *ob)
 {
+#ifndef KD_MD
 	unsigned	far *map,tile,facetile,info,wall;
 	int	leftpix,rightpix,midtiles,toppix,bottompix;
 	int	x,y,clip,move,totalmove,maxmove,midxpix;
+#else // KD_MD
+	unsigned	wall;
+	int	y,clip,move,totalmove,maxmove,midxpix;
+#endif // KD_MD
 
 	midxpix = (ob->midx&0xf0) >> 4;
 
 	maxmove = -abs(midxmoved) - bottommoved - 16;
+#ifndef KD_MD
 	map = (unsigned far *)mapsegs[1] +
 		mapbwidthtable[oldtilebottom-1]/2 + ob->tilemidx;
 	for (y=oldtilebottom-1 ; y<=ob->tilebottom ; y++,map+=mapwidth)
+#else // KD_MD
+	for (y=oldtilebottom-1 ; y<=ob->tilebottom ; y++)
+#endif // KD_MD
 	{
+#ifndef KD_MD
 		if (wall = tinf[NORTHWALL+*map])
+#else // KD_MD
+		if (wall = tinf_NORTH[TILE(1,ob->tilemidx,y)])
+#endif // KD_MD
 		{
 			clip = wallclip[wall&7][midxpix];
 			move = ( (y<<G_T_SHIFT)+clip - 1) - ob->bottom;
@@ -956,11 +1131,19 @@ void ClipToEnds (objtype *ob)
 	}
 
 	maxmove = abs(midxmoved) - topmoved + 16;
+#ifndef KD_MD
 	map = (unsigned far *)mapsegs[1] +
 		mapbwidthtable[oldtiletop+1]/2 + ob->tilemidx;
 	for (y=oldtiletop+1 ; y>=ob->tiletop ; y--,map-=mapwidth)
+#else // KD_MD
+	for (y=oldtiletop+1 ; y>=ob->tiletop ; y--)
+#endif // KD_MD
 	{
+#ifndef KD_MD
 		if (wall = tinf[SOUTHWALL+*map])
+#else // KD_MD
+		if (wall = tinf_SOUTH[TILE(1,ob->tilemidx,y)])
+#endif // KD_MD
 		{
 			clip = wallclip[wall&7][midxpix];
 			move = ( ((y+1)<<G_T_SHIFT)-clip ) - ob->top;
@@ -989,7 +1172,9 @@ void ClipToEnds (objtype *ob)
 void ClipToEastWalls (objtype *ob)
 {
 	int			y,move,top,bottom;
+#ifndef KD_MD
 	unsigned	far *map,tile,info,wall;
+#endif // KD_MD
 
 	// clip to east walls if moving west
 
@@ -1002,10 +1187,14 @@ void ClipToEastWalls (objtype *ob)
 
 	for (y=top;y<=bottom;y++)
 	{
+#ifndef KD_MD
 		map = (unsigned far *)mapsegs[1] +
 			mapbwidthtable[y]/2 + ob->tileleft;
 
 		if (ob->hiteast = tinf[EASTWALL+*map])
+#else // KD_MD
+		if (ob->hiteast = tinf_EAST[TILE(1,ob->tileleft,y)])
+#endif // KD_MD
 		{
 			move = ( (ob->tileleft+1)<<G_T_SHIFT ) - ob->left;
 			MoveObjHoriz (ob,move);
@@ -1018,7 +1207,9 @@ void ClipToEastWalls (objtype *ob)
 void ClipToWestWalls (objtype *ob)
 {
 	int			y,move,top,bottom;
+#ifndef KD_MD
 	unsigned	far *map,tile,info,wall;
+#endif // KD_MD
 
 	// check west walls if moving east
 
@@ -1031,10 +1222,14 @@ void ClipToWestWalls (objtype *ob)
 
 	for (y=top;y<=bottom;y++)
 	{
+#ifndef KD_MD
 		map = (unsigned far *)mapsegs[1] +
 			mapbwidthtable[y]/2 + ob->tileright;
 
 		if (ob->hitwest = tinf[WESTWALL+*map])
+#else // KD_MD
+		if (ob->hitwest = tinf_WEST[TILE(1,ob->tileright,y)])
+#endif // KD_MD
 		{
 			move = ( (ob->tileright<<G_T_SHIFT ) -1) - ob->right;
 			MoveObjHoriz (ob,move);
@@ -1044,7 +1239,9 @@ void ClipToWestWalls (objtype *ob)
 }
 
 // turn 'possibly incorrect assignment' warnings back on
+#ifndef KD_MD
 #pragma warn +pia
+#endif // KD_MD
 
 
 //==========================================================================
@@ -1061,14 +1258,22 @@ void ClipToWestWalls (objtype *ob)
 
 void ClipToWalls (objtype *ob)
 {
+#ifndef KD_MD
 	unsigned	x,y,tile;
 	spritetabletype	far *shape;
 	boolean	endfirst;
+#else // KD_MD
+	const spritetabletype	*shape;
+#endif // KD_MD
 
 //
 // make sure it stays in contact with a 45 degree slope
 //
+#ifndef KD_MD
 	if (ob->state->pushtofloor)
+#else // KD_MD
+	if (ob->state->pushtofloor && !nofloor)
+#endif // KD_MD
 	{
 		if (ob->xmove > 0)
 			ob->ymove = ob->xmove + 16;
@@ -1211,7 +1416,9 @@ void ClipToSpriteSide (objtype *push, objtype *solid)
 
 void ClipToSprite (objtype *push, objtype *solid, boolean squish)
 {
+#ifndef KD_MD
 	boolean temp;
+#endif // KD_MD
 	int walltemp,xmove,leftinto,rightinto,topinto,bottominto;
 
 	xmove = solid->xmove - push->xmove;
@@ -1259,13 +1466,21 @@ void ClipToSprite (objtype *push, objtype *solid, boolean squish)
 	{
 		push->ymove = -bottominto+16;
 		push->xmove = solid->xmove;
+#ifndef KD_MD
 		temp = push->state->pushtofloor;
 		push->state->pushtofloor = false;
+#else // KD_MD
+		nofloor = true;
+#endif // KD_MD
 		walltemp = push->hitnorth;
 		ClipToWalls (push);
 		if (!push->hitnorth)
 			push->hitnorth = walltemp;
+#ifndef KD_MD
 		push->state->pushtofloor = temp;
+#else // KD_MD
+		nofloor = false;
+#endif // KD_MD
 		push->hitnorth = 25;
 	}
 	else if (topinto>0)
@@ -1305,9 +1520,13 @@ int DoActor (objtype *ob,int tics)
 			if (ob->nothink)
 				ob->nothink--;
 			else
+#ifndef KD_MD
 #pragma warn -pro
+#endif // KD_MD
 				state->think(ob);
+#ifndef KD_MD
 #pragma warn +pro
+#endif // KD_MD
 		}
 		return 0;
 	}
@@ -1333,9 +1552,13 @@ int DoActor (objtype *ob,int tics)
 				if (ob->nothink)
 					ob->nothink--;
 				else
+#ifndef KD_MD
 #pragma warn -pro
+#endif // KD_MD
 					state->think(ob);
+#ifndef KD_MD
 #pragma warn +pro
+#endif // KD_MD
 			}
 		}
 		return 0;
@@ -1367,9 +1590,13 @@ int DoActor (objtype *ob,int tics)
 			if (ob->nothink)
 				ob->nothink--;
 			else
+#ifndef KD_MD
 #pragma warn -pro
+#endif // KD_MD
 				state->think(ob);
+#ifndef KD_MD
 #pragma warn +pro
+#endif // KD_MD
 		}
 
 		if (ob->state == state)
@@ -1508,7 +1735,9 @@ void NewState (objtype *ob,statetype *state)
 void PlayLoop (void)
 {
 	objtype	*obj, *check;
+#ifndef KD_MD
 	long	newtime;
+#endif // KD_MD
 
 	button0held = button1held = false;
 
@@ -1518,6 +1747,10 @@ void PlayLoop (void)
 
 	FixScoreBox ();					// draw bomb/flower
 
+#ifdef KD_MD
+	kd_play = true;
+	KD_Hint (HINT_PLAY);
+#endif // KD_MD
 	do
 	{
 		CalcSingleGravity ();
@@ -1584,12 +1817,16 @@ void PlayLoop (void)
 					&& obj->top < check->bottom
 					&& obj->bottom > check->top)
 					{
+#ifndef KD_MD
 #pragma warn -pro
+#endif // KD_MD
 						if (obj->state->contact)
 							obj->state->contact(obj,check);
 						if (check->state->contact)
 							check->state->contact(check,obj);
+#ifndef KD_MD
 #pragma warn +pro
+#endif // KD_MD
 						if (!obj->obclass)
 							break;				// contact removed object
 					}
@@ -1611,9 +1848,13 @@ void PlayLoop (void)
 			if (obj->needtoreact && obj->state->react)
 			{
 				obj->needtoreact = false;
+#ifndef KD_MD
 #pragma warn -pro
+#endif // KD_MD
 				obj->state->react(obj);
+#ifndef KD_MD
 #pragma warn +pro
+#endif // KD_MD
 			}
 			obj = (objtype *)obj->next;
 		} while (obj);
@@ -1637,6 +1878,9 @@ void PlayLoop (void)
 		CheckKeys();
 	} while (!loadedgame && !playstate);
 
+#ifdef KD_MD
+	kd_play = false;
+#endif // KD_MD
 	ingame = false;
 }
 
@@ -1653,7 +1897,9 @@ void PlayLoop (void)
 
 void GameFinale (void)
 {
+#ifndef KD_MD
 struct date d;
+#endif // KD_MD
 
 	VW_FixRefreshBuffer ();
 
@@ -1743,6 +1989,10 @@ void HandleDeath (void)
 {
 	unsigned	top,bottom,selection,y,color;
 
+#ifdef KD_MD
+	IN_ClearKeysDown ();					// ignore buttons held from play
+
+#endif // KD_MD
 	gamestate.keys = 0;
 	gamestate.boobusbombs -= gamestate.bombsthislevel;
 	gamestate.lives--;
@@ -1761,6 +2011,9 @@ void HandleDeath (void)
 	bottom = PrintY-2;
 	US_CPrint ("Exit to Tuberia");
 
+#ifdef KD_MD
+	KD_Hint (HINT_DEATH);
+#endif // KD_MD
 	selection = 0;
 	do
 	{
@@ -1800,6 +2053,9 @@ void HandleDeath (void)
 		{
 			gamestate.mapon = 0;		// exit to tuberia
 			IN_ClearKeysDown ();
+#ifdef KD_MD
+			KD_Hint (HINT_NONE);
+#endif // KD_MD
 			return;
 		}
 
@@ -1809,6 +2065,9 @@ void HandleDeath (void)
 		{
 			if (selection)
 				gamestate.mapon = 0;		// exit to tuberia
+#ifdef KD_MD
+			KD_Hint (HINT_NONE);
+#endif // KD_MD
 			return;
 		}
 		if (c.yaxis == -1 || LastScan == sc_UpArrow)
@@ -1864,15 +2123,20 @@ startlevel:
 		else
 		{
 			VW_FixRefreshBuffer ();
+#ifndef KD_MD
 			US_CenterWindow (20,8);
 			US_CPrint ("Loading");
 			VW_UpdateScreen ();
 			gamestate.bombsthislevel = 0;
+#else // KD_MD
+			gamestate.bombsthislevel = 0;		
+#endif // KD_MD
 			SetupGameLevel (true);
 		}
 
 
 		PlayLoop ();
+#ifndef KD_MD
 
 #if FRILLS
 		if (tedlevel)
@@ -1883,6 +2147,7 @@ startlevel:
 				TEDDeath ();
 		}
 #endif
+#endif // KD_MD
 
 		if (loadedgame)
 			goto startlevel;
@@ -1925,4 +2190,6 @@ done:
 	US_CheckHighScore (gamestate.score,cities);
 	VW_ClearVideo (FIRSTCOLOR);
 }
+#ifndef KD_MD
 
+#endif // KD_MD

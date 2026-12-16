@@ -15,11 +15,18 @@
  * with this program; if not, write to the Free Software Foundation, Inc.,
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
+#ifdef KD_MD
+// Changed in 2026 for the Mega Drive / Genesis, see genesis.md
+#endif // KD_MD
 
 // KD_KEEN.C
 
+#ifndef KD_MD
 #include "KD_DEF.H"
 #pragma hdrstop
+#else // KD_MD
+#include "kd_def.h"
+#endif // KD_MD
 
 /*
 
@@ -109,7 +116,9 @@ void	SpawnScore (void);
 void ScoreThink (objtype *ob);
 void ScoreReact (objtype *ob);
 
+#ifndef KD_MD
 void MemDrawChar (int char8,byte far *dest,unsigned width,unsigned planesize);
+#endif // KD_MD
 
 statetype s_score	= {NULL,NULL,think,false,
 	false,0, 0,0, ScoreThink , NULL, ScoreReact, NULL};
@@ -135,14 +144,23 @@ void	SpawnScore (void)
 }
 
 
+#ifndef KD_MD
 void	FixScoreBox (void)
+#else // KD_MD
+void	FixScoreBox (void)
+#endif // KD_MD
 {
+#ifndef KD_MD
 	unsigned	width, planesize;
 	unsigned smallplane,bigplane;
 	spritetype	_seg	*block;
 	byte	far	*dest;
+#else // KD_MD
+	int	i;
+#endif // KD_MD
 
 // draw boobus bomb if on level 15, else flower power
+#ifndef KD_MD
 	block = (spritetype _seg *)grsegs[SCOREBOXSPR];
 	width = block->width[0];
 	planesize = block->planesize[0];
@@ -163,8 +181,14 @@ void	FixScoreBox (void)
 		MemDrawChar (31,dest+width*8+CHARWIDTH,width,planesize);
 	}
 
+#else // KD_MD
+	for (i=0;i<4;i++)
+		KD_Digit (32+(i&1)*8, 16+(i>>1)*8, (mapon == 15 ? 20 : 28)+i);
+	KD_ShowBox ();
+#endif // KD_MD
 }
 
+#ifndef KD_MD
 
 /*
 ======================
@@ -290,6 +314,7 @@ void ShiftScore (void)
 		dest->sourceoffset[3],spr->width,spr->height,6);
 }
 #endif
+#endif // KD_MD
 
 /*
 ===============
@@ -299,19 +324,44 @@ void ShiftScore (void)
 ===============
 */
 
+#ifdef KD_MD
+static void Digits (int x,int y,int places,long n)
+{
+	char	str[12],*ch;
+	int		length;
+
+	ltoa (n,str,10);
+	for (length = strlen(str);places>length;places--,x+=8)
+		KD_Digit (x,y,0);							// erase leading spaces
+	for (ch = str;*ch;ch++,x+=8)
+		KD_Digit (x,y,*ch - '0'+1);
+	KD_ShowBox ();
+}
+
+#endif // KD_MD
 void ScoreThink (objtype *ob)
 {
+#ifndef KD_MD
 	char		str[10],*ch;
 	spritetype	_seg	*block;
 	byte		far *dest;
 	unsigned	i, length, width, planesize, number;
+#else // KD_MD
+
+	unsigned	number;
+#endif // KD_MD
 
 //
 // score changed
 //
 	if ((gamestate.score>>16) != ob->temp1
+#ifndef KD_MD
 		|| (unsigned)gamestate.score != ob->temp2 )
+#else // KD_MD
+		|| (unsigned)gamestate.score != (unsigned)ob->temp2 )
+#endif // KD_MD
 	{
+#ifndef KD_MD
 		block = (spritetype _seg *)grsegs[SCOREBOXSPR];
 		width = block->width[0];
 		planesize = block->planesize[0];
@@ -333,6 +383,9 @@ void ScoreThink (objtype *ob)
 #if GRMODE == EGAGR
 		ShiftScore ();
 #endif
+#else // KD_MD
+		Digits (16,4,6,gamestate.score);
+#endif // KD_MD
 		ob->needtoreact = true;
 		ob->temp1 = gamestate.score>>16;
 		ob->temp2 = gamestate.score;
@@ -347,6 +400,7 @@ void ScoreThink (objtype *ob)
 		number = gamestate.flowerpowers;
 	if (number != ob->temp3)
 	{
+#ifndef KD_MD
 		block = (spritetype _seg *)grsegs[SCOREBOXSPR];
 		width = block->width[0];
 		planesize = block->planesize[0];
@@ -371,8 +425,15 @@ void ScoreThink (objtype *ob)
 #if GRMODE == EGAGR
 		ShiftScore ();
 #endif
+#else // KD_MD
+		Digits (48,20,2,number > 99 ? 99 : number);
+#endif // KD_MD
 		ob->needtoreact = true;
+#ifndef KD_MD
 		ob->temp3 = gamestate.flowerpowers;
+#else // KD_MD
+		ob->temp3 = number;
+#endif // KD_MD
 	}
 
 //
@@ -380,6 +441,7 @@ void ScoreThink (objtype *ob)
 //
 	if (gamestate.lives != ob->temp4)
 	{
+#ifndef KD_MD
 		block = (spritetype _seg *)grsegs[SCOREBOXSPR];
 		width = block->width[0];
 		planesize = block->planesize[0];
@@ -394,6 +456,10 @@ void ScoreThink (objtype *ob)
 #if GRMODE == EGAGR
 		ShiftScore ();
 #endif
+#else // KD_MD
+		KD_Digit (16,20,(gamestate.lives > 9 ? 9 : gamestate.lives)+1);
+		KD_ShowBox ();
+#endif // KD_MD
 		ob->needtoreact = true;
 		ob->temp4 = gamestate.lives;
 	}
@@ -416,6 +482,7 @@ void ScoreReact (objtype *ob)
 	ob->x = originxglobal;
 	ob->y = originyglobal;
 
+#ifndef KD_MD
 #if GRMODE == EGAGR
 	RF_PlaceSprite (&ob->sprite
 		,ob->x+4*PIXGLOBAL
@@ -432,6 +499,9 @@ void ScoreReact (objtype *ob)
 		,spritedraw
 		,PRIORITIES-1);
 #endif
+#else // KD_MD
+	KD_PlaceBox (&ob->sprite);
+#endif // KD_MD
 }
 
 
@@ -888,7 +958,9 @@ extern	statetype s_worldkeensleep2;
 
 extern	statetype s_worldwalk;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 statetype s_worldkeen	= {NULL,NULL,stepthink,false,
 	false,360, 0,0, KeenWorldThink, NULL, DrawReact, &s_worldkeenwave1};
@@ -914,8 +986,10 @@ statetype s_worldkeensleep2	= {WORLDKEENSLEEP2SPR,WORLDKEENSLEEP2SPR,stepthink,f
 
 statetype s_worldwalk	= {NULL,NULL,slide,false,
 	false,4, 16,16, KeenWorldWalk, NULL, DrawReact, &s_worldwalk};
+#ifndef KD_MD
 
 #pragma warn +sus
+#endif // KD_MD
 
 /*
 ======================
@@ -965,7 +1039,11 @@ void	CheckEnterLevel (objtype *ob)
 	for (y=ob->tiletop;y<=ob->tilebottom;y++)
 		for (x=ob->tileleft;x<=ob->tileright;x++)
 		{
+#ifndef KD_MD
 			tile = *((unsigned _seg *)mapsegs[2]+mapbwidthtable[y]/2+x);
+#else // KD_MD
+			tile = TILE(2,x,y);
+#endif // KD_MD
 			if (tile >= 3 && tile <=18)
 			{
 			//
@@ -982,7 +1060,13 @@ void	CheckEnterLevel (objtype *ob)
 								   "defeat King Boobus Tuber\n"
 								   "with less than 12 bombs!");
 						VW_UpdateScreen ();
+#ifdef KD_MD
+						kd_play = false;
+#endif // KD_MD
 						IN_Ack ();
+#ifdef KD_MD
+						kd_play = true;
+#endif // KD_MD
 						RF_ForceRefresh ();
 						return;
 					}
@@ -1204,7 +1288,9 @@ extern	statetype s_keenairthrowdown1;
 extern	statetype s_keenairthrowdown2;
 extern	statetype s_keenairthrowdown3;
 
+#ifndef KD_MD
 #pragma warn -sus
+#endif // KD_MD
 
 //-------------------
 
@@ -1381,7 +1467,9 @@ statetype s_keenairthrowdown3= {KEENJLTHROWD2SPR,KEENJRTHROWD2SPR,stepthink,fals
 
 //===========================================================================
 
+#ifndef KD_MD
 #pragma warn +sus
+#endif // KD_MD
 
 
 /*
@@ -1417,8 +1505,12 @@ void SpawnKeen (int tilex, int tiley, int dir)
 
 boolean	CheckGrabPole (objtype *ob)
 {
+#ifndef KD_MD
 	int	x;
 	unsigned far *map;
+#else // KD_MD
+	int	x,y;
+#endif // KD_MD
 
 //
 // kludgy bit to not let you grab a pole the instant you jump off it
@@ -1429,17 +1521,29 @@ boolean	CheckGrabPole (objtype *ob)
 		return false;
 
 	if (c.yaxis == -1)
+#ifndef KD_MD
 		map = (unsigned _seg *)mapsegs[1]+
 			mapbwidthtable[(ob->top+6*PIXGLOBAL)/TILEGLOBAL]/2;
+#else // KD_MD
+		y = (ob->top+6*PIXGLOBAL)/TILEGLOBAL;
+#endif // KD_MD
 	else
+#ifndef KD_MD
 		map = (unsigned _seg *)mapsegs[1]+
 			mapbwidthtable[ob->tilebottom]/2;
+#else // KD_MD
+		y = ob->tilebottom;
+#endif // KD_MD
 
 	x = (ob->left + (ob->right - ob->left)/2) >>G_T_SHIFT;
 
+#ifndef KD_MD
 	map += x;
 
 	if ((tinf[INTILE+*map]&0x7f) == 1)
+#else // KD_MD
+	if ((tinf_INTILE[TILE(1,x,y)]&0x7f) == 1)
+#endif // KD_MD
 	{
 		ob->xmove = ((x<<G_T_SHIFT)-8*PIXGLOBAL) - ob->x;
 		ob->ymove = c.yaxis*32;
@@ -1618,7 +1722,11 @@ void KeenGoSleepThink (objtype *ob)
 	new->ydir = -1;
 	NewState (new,&s_keenzee1);
 
+#ifndef KD_MD
 	ob->temp1 = (int)new;				// so they can be removed later
+#else // KD_MD
+	ob->temp1 = (int)(long)new;				// so they can be removed later
+#endif // KD_MD
 }
 
 
@@ -1636,8 +1744,13 @@ void KeenSleepThink (objtype *ob)
 {
 	if (c.dir != dir_None || c.button0 || c.button1)
 	{
+#ifndef KD_MD
 		if (ob->temp1 != (unsigned)&dummyobj)
 			RemoveObj ((objtype *)ob->temp1);	// remove the zees
+#else // KD_MD
+		if (OBJECT(ob->temp1) != &dummyobj)
+			RemoveObj (OBJECT(ob->temp1));	// remove the zees
+#endif // KD_MD
 		ob->temp1 = ob->temp2 = 0;			// not paused any more
 		ob->state = &s_keengetup;
 	}
@@ -1673,7 +1786,11 @@ void KeenDieThink (objtype *ob)
 
 void KeenDuckThink (objtype *ob)
 {
+#ifndef KD_MD
 	unsigned far *map, tile;
+#else // KD_MD
+	unsigned tile;
+#endif // KD_MD
 	int midtile,bottomtile,move;
 
 	if (c.yaxis != 1)
@@ -1695,17 +1812,29 @@ void KeenDuckThink (objtype *ob)
 
 		midtile = (ob->tileleft + ob->tileright) >> 1;
 		bottomtile = ob->tilebottom;
+#ifndef KD_MD
 		map = (unsigned far *)mapsegs[1] + mapbwidthtable[bottomtile]/2
 			+ midtile;
 		tile = *map;
 		if (tinf[WESTWALL+tile] || tinf[EASTWALL+tile]
 			|| tinf[SOUTHWALL+tile])
+#else // KD_MD
+		tile = TILE(1,midtile,bottomtile);
+		if (tinf_WEST[tile] || tinf_EAST[tile]
+			|| tinf_SOUTH[tile])
+#endif // KD_MD
 			return;				// wall prevents drop down
 
+#ifndef KD_MD
 		map += mapwidth;
 		tile = *map;
 		if (tinf[WESTWALL+tile] || tinf[EASTWALL+tile]
 			|| tinf[SOUTHWALL+tile])
+#else // KD_MD
+		tile = TILE(1,midtile,bottomtile+1);
+		if (tinf_WEST[tile] || tinf_EAST[tile]
+			|| tinf_SOUTH[tile])
+#endif // KD_MD
 			return;				// wall prevents drop down
 
 		move = PIXGLOBAL*(tics<4 ? 4: tics);
@@ -1938,7 +2067,11 @@ void	PoleActions (objtype *ob)
 
 void	KeenPoleThink		(objtype *ob)
 {
+#ifndef KD_MD
 	unsigned far *map, tile;
+#else // KD_MD
+	unsigned tile;
+#endif // KD_MD
 
 	switch (c.yaxis)
 	{
@@ -1959,9 +2092,14 @@ void	KeenPoleThink		(objtype *ob)
 	//
 	// walk off pole if right next to ground
 	//
+#ifndef KD_MD
 		map = mapsegs[1] + (mapbwidthtable[ob->tilebottom+1]/2 + ob->tilemidx);
 		tile = *map;
 		if (tinf[NORTHWALL+tile])
+#else // KD_MD
+		tile = TILE(1,ob->tilemidx,ob->tilebottom+1);
+		if (tinf_NORTH[tile])
+#endif // KD_MD
 		{
 			ob->xspeed = 0;
 			ob->yspeed = 0;
@@ -1988,11 +2126,15 @@ void	KeenPoleThink		(objtype *ob)
 
 void	KeenClimbThink		(objtype *ob)
 {
+#ifndef KD_MD
 	unsigned far *map;
 
 	map = (unsigned _seg *)mapsegs[1]+mapbwidthtable[ob->tiletop]/2+ob->temp4;
 
 	if ((tinf[INTILE+*map]&0x7f) != 1)
+#else // KD_MD
+	if ((tinf_INTILE[TILE(1,ob->temp4,ob->tiletop)]&0x7f) != 1)
+#endif // KD_MD
 	{
 		ob->ymove=0;
 		ob->state = &s_keenpole;		// ran out of pole
@@ -2027,11 +2169,15 @@ void	KeenClimbThink		(objtype *ob)
 
 void	KeenDropThink		(objtype *ob)
 {
+#ifndef KD_MD
 	unsigned far *map;
 
 	map = (unsigned _seg *)mapsegs[1]+mapbwidthtable[ob->tilebottom]/2+ob->temp4;
 
 	if ((tinf[INTILE+*map]&0x7f) != 1)
+#else // KD_MD
+	if ((tinf_INTILE[TILE(1,ob->temp4,ob->tilebottom)]&0x7f) != 1)
+#endif // KD_MD
 	{
 		SD_PlaySound (PLUMMETSND);
 		ob->state = &s_keenjump3;		// ran out of pole
@@ -2445,16 +2591,24 @@ placeit:
 void	KeenAirReact (objtype *ob)
 {
 	int x,y;
+#ifndef KD_MD
 	unsigned far *map,mapextra;
+#endif // KD_MD
 
 	if (ob->hiteast || ob->hitwest)
 		ob->xspeed = 0;
 
+#ifndef KD_MD
 	map = mapsegs[1] + (mapbwidthtable[ob->tiletop]/2) + ob->tileleft;
 	mapextra = mapwidth - (ob->tileright - ob->tileleft+1);
 	for (y=ob->tiletop;y<=ob->tilebottom;y++,map+=mapextra)
 		for (x=ob->tileleft;x<=ob->tileright;x++,map++)
 			if (tinf[SOUTHWALL+*map] == 17)	// jumping up through a pole hole
+#else // KD_MD
+	for (y=ob->tiletop;y<=ob->tilebottom;y++)
+		for (x=ob->tileleft;x<=ob->tileright;x++)
+			if (tinf_SOUTH[TILE(1,x,y)] == 17)	// jumping up through a pole hole
+#endif // KD_MD
 			{
 				ob->xspeed = 0;
 				ob->x = ob->tilemidx*TILEGLOBAL - 2*PIXGLOBAL;
@@ -2510,12 +2664,18 @@ checknorth:
 
 void	KeenSlideReact (objtype *ob)
 {
+#ifndef KD_MD
 	unsigned far *map;
+#endif // KD_MD
 
 	if (ob->hitnorth)			// friction slow down
 	{
+#ifndef KD_MD
 		map = mapsegs[2] + (mapbwidthtable[ob->tiletop]/2 + ob->tileleft);
 		if (!tinf[SOUTHWALL+*map] && !tinf[SOUTHWALL+*(map+1)])
+#else // KD_MD
+		if (!tinf_SOUTH[TILE(2,ob->tileleft,ob->tiletop)] && !tinf_SOUTH[TILE(2,ob->tileleft+1,ob->tiletop)])
+#endif // KD_MD
 			FrictionX(ob);
 	}
 
@@ -2525,4 +2685,6 @@ void	KeenSlideReact (objtype *ob)
 
 	PLACESPRITE;
 }
+#ifndef KD_MD
 
+#endif // KD_MD

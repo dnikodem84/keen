@@ -15,7 +15,11 @@
  * with this program; if not, write to the Free Software Foundation, Inc.,
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
+#ifdef KD_MD
+// Changed in 2026 for the Mega Drive / Genesis, see genesis.md
+#endif // KD_MD
 
+#ifndef KD_MD
 //
 //	ID Engine
 //	ID_US.c - User Manager
@@ -46,17 +50,23 @@
 // DEBUG - handle LPT3 for Sound Source
 
 #include "ID_HEADS.H"
+#else // KD_MD
+#include "kd_def.h"
+#endif // KD_MD
 
 #define CTL_M_ADLIBUPPIC	CTL_S_ADLIBUPPIC
 #define CTL_M_ADLIBDNPIC	CTL_S_ADLIBDNPIC
+#ifndef KD_MD
 
 #pragma	hdrstop
 
 #pragma	warn	-pia
+#endif // KD_MD
 
 #define	MaxX	320
 #define	MaxY	200
 
+#ifndef KD_MD
 #define	MaxHelpLines	500
 
 #define	MaxHighName	57
@@ -82,28 +92,54 @@ extern	boolean		tedlevel;
 extern	word		tedlevelnum;
 extern	void		TEDDeath(void);
 static	char		*ParmStrings[] = {"TEDLEVEL",""};
+#endif // KD_MD
 
 
 //	Global variables
+#ifndef KD_MD
 		boolean		ingame,abortgame,loadedgame;
 		char		*abortprogram;
+#else // KD_MD
+		boolean		ingame,loadedgame;
+#endif // KD_MD
 		GameDiff	restartgame = gd_Continue;
 		word		PrintX,PrintY;
 		word		WindowX,WindowY,WindowW,WindowH;
 
 //	Internal variables
+#ifndef KD_MD
 static	boolean		US_Started;
 static	boolean		GameIsDirty,
 					HighScoresDirty,
 					QuitToDos,
 					ResumeGame;
+#else // KD_MD
+static	boolean		GameIsDirty,QuitToDos,ResumeGame;
+static	boolean		CursorBad;
+static	int			CursorX,CursorY;
+		SaveGame	Games[MaxSaveGames];
+		HighScore	Scores[MaxScores];
+#endif // KD_MD
 
+#ifndef KD_MD
 static	memptr		LineOffsets;
+#else // KD_MD
+static	void		USL_ClearBottom(void);
+#endif // KD_MD
 
+#ifndef KD_MD
 static	boolean		Button0,Button1,
 					CursorBad;
 static	int			CursorX,CursorY;
+#else // KD_MD
+// strings are in ROM: copy the line to end it
+static char *
+USL_Line(char **s,char *buf)
+{
+	char	*d = buf;
+#endif // KD_MD
 
+#ifndef KD_MD
 static	void		(*USL_MeasureString)(char far *,word *,word *) = VW_MeasurePropString,
 					(*USL_DrawString)(char far *) = VWB_DrawPropString;
 
@@ -668,6 +704,12 @@ US_SetPrintRoutines(void (*measure)(char far *,word *,word *),void (*print)(char
 {
 	USL_MeasureString = measure;
 	USL_DrawString = print;
+#else // KD_MD
+	while (**s && (**s != '\n') && (d < buf + MaxString - 1))
+		*d++ = *(*s)++;
+	*d = '\0';
+	return(buf);
+#endif // KD_MD
 }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -679,27 +721,48 @@ US_SetPrintRoutines(void (*measure)(char far *,word *,word *),void (*print)(char
 void
 US_Print(char *s)
 {
+#ifndef KD_MD
 	char	c,*se;
+#else // KD_MD
+	char	buf[MaxString];
+#endif // KD_MD
 	word	w,h;
 
 	while (*s)
 	{
+#ifndef KD_MD
 		se = s;
 		while ((c = *se) && (c != '\n'))
 			se++;
 		*se = '\0';
 
 		USL_MeasureString(s,&w,&h);
+#else // KD_MD
+		USL_Line(&s,buf);
+		USL_MeasureString(buf,&w,&h);
+#endif // KD_MD
 		px = PrintX;
 		py = PrintY;
+#ifndef KD_MD
 		USL_DrawString(s);
+#else // KD_MD
+		USL_DrawString(buf);
+#endif // KD_MD
 
+#ifndef KD_MD
 		s = se;
 		if (c)
+#else // KD_MD
+		if (*s)
+#endif // KD_MD
 		{
+#ifndef KD_MD
 			*se = c;
+#endif // KD_MD
 			s++;
+#ifndef KD_MD
 
+#endif // KD_MD
 			PrintX = WindowX;
 			PrintY += h;
 		}
@@ -716,7 +779,11 @@ US_Print(char *s)
 void
 US_PrintUnsigned(longword n)
 {
+#ifndef KD_MD
 	char	buffer[32];
+#else // KD_MD
+	char	buffer[12];
+#endif // KD_MD
 
 	US_Print(ultoa(n,buffer,10));
 }
@@ -729,7 +796,11 @@ US_PrintUnsigned(longword n)
 void
 US_PrintSigned(long n)
 {
+#ifndef KD_MD
 	char	buffer[32];
+#else // KD_MD
+	char	buffer[12];
+#endif // KD_MD
 
 	US_Print(ltoa(n,buffer,10));
 }
@@ -802,11 +873,16 @@ US_CPrintLine(char *s)
 void
 US_CPrint(char *s)
 {
+#ifndef KD_MD
 	char	c,*se;
 	word	w,h;
+#else // KD_MD
+	char	buf[MaxString];
+#endif // KD_MD
 
 	while (*s)
 	{
+#ifndef KD_MD
 		se = s;
 		while ((c = *se) && (c != '\n'))
 			se++;
@@ -818,8 +894,14 @@ US_CPrint(char *s)
 		if (c)
 		{
 			*se = c;
+#else // KD_MD
+		US_CPrintLine(USL_Line(&s,buf));
+		if (*s)
+#endif // KD_MD
 			s++;
+#ifndef KD_MD
 		}
+#endif // KD_MD
 	}
 }
 
@@ -886,6 +968,7 @@ US_CenterWindow(word w,word h)
 
 ///////////////////////////////////////////////////////////////////////////
 //
+#ifndef KD_MD
 //	US_CenterSaveWindow() - Generates a window of a given width & height in
 //		the middle of the screen, saving the background
 //
@@ -922,6 +1005,7 @@ US_RestoreSaveWindow(memptr *save)
 
 ///////////////////////////////////////////////////////////////////////////
 //
+#endif // KD_MD
 //	US_SaveWindow() - Saves the current window parms into a record for
 //		later restoration
 //
@@ -966,15 +1050,19 @@ US_RestoreWindow(WindowRec *win)
 void
 US_StartCursor(void)
 {
+#ifndef KD_MD
 	CursorInfo	info;
 
 	VW_SetCursor(CURSORARROWSPR);
+#endif // KD_MD
 	CursorX = MaxX / 2;
 	CursorY = MaxY / 2;
 	VW_MoveCursor(CursorX,CursorY);
 	VW_ShowCursor();
+#ifndef KD_MD
 
 	IN_ReadCursor(&info);	// Dispose of any accumulated movement
+#endif // KD_MD
 }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -997,6 +1085,7 @@ US_ShutCursor(void)
 boolean
 US_UpdateCursor(void)
 {
+#ifndef KD_MD
 	CursorInfo	info;
 
 	IN_ReadCursor(&info);
@@ -1014,18 +1103,27 @@ US_UpdateCursor(void)
 		else if (CursorY < 0)
 			CursorY = 0;
 
+#else // KD_MD
+	if (CursorBad)
+#endif // KD_MD
 		VW_MoveCursor(CursorX,CursorY);
+#ifndef KD_MD
 		CursorBad = false;
 	}
 	Button0 = info.button0;
 	Button1 = info.button1;
 	return(Button0 || Button1);
+#else // KD_MD
+	CursorBad = false;
+	return(false);
+#endif // KD_MD
 }
 
 //	Input routines
 
 ///////////////////////////////////////////////////////////////////////////
 //
+#ifndef KD_MD
 //	USL_XORICursor() - XORs the I-bar text cursor. Used by US_LineInput()
 //
 ///////////////////////////////////////////////////////////////////////////
@@ -1052,16 +1150,29 @@ USL_XORICursor(int x,int y,char *s,word cursor)
 //		true), nothing is copied into buf, and false is returned. If the
 //		user hits return, the current string is copied into buf, and true is
 //		returned
+#else // KD_MD
+//	US_LineInput() - typing with a pad
+#endif // KD_MD
 //
 ///////////////////////////////////////////////////////////////////////////
 boolean
 US_LineInput(int x,int y,char *buf,char *def,boolean escok,
 				int maxchars,int maxwidth)
 {
+#ifndef KD_MD
 	boolean		redraw,
 				cursorvis,cursormoved,
 				done,result;
+#else // KD_MD
+static	const char	letters[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,-!?'";
+	char		s[MaxString],drawn[MaxString];
+	int			len,pick = 0;
+	boolean		show = true,redraw = true,result = false;
+	word		w,h;
+	longword	lasttime;
+#endif // KD_MD
 	ScanCode	sc;
+#ifndef KD_MD
 	char		c,
 				s[MaxString],olds[MaxString];
 	word		i,
@@ -1069,9 +1180,21 @@ US_LineInput(int x,int y,char *buf,char *def,boolean escok,
 				w,h,
 				len;
 	longword	lasttime;
+#else // KD_MD
+
+	long		hint = KD_Hint(HINT_TYPE);
+#endif // KD_MD
 
 	VW_HideCursor();
+#ifdef KD_MD
+	strcpy(s,def? def : "");
+	len = strlen(s);
+	drawn[0] = '\0';
+	IN_ClearKeysDown();
+	lasttime = TimeCount;
+#endif // KD_MD
 
+#ifndef KD_MD
 	if (def)
 		strcpy(s,def);
 	else
@@ -1086,22 +1209,67 @@ US_LineInput(int x,int y,char *buf,char *def,boolean escok,
 	LastScan = sc_None;
 
 	while (!done)
+#else // KD_MD
+	while (true)
+#endif // KD_MD
 	{
+#ifndef KD_MD
 		if (cursorvis)
 			USL_XORICursor(x,y,s,cursor);
 
 	asm	pushf
 	asm	cli
+#else // KD_MD
+		if (redraw)
+		{
+			px = x,py = y;
+			USL_DrawString(drawn);					// XOR: erases it
+			strcpy(drawn,s);
+			if (show)
+			{
+				drawn[len] = letters[pick] == ' '? '_' : letters[pick];
+				drawn[len + 1] = '\0';
+			}
+			px = x,py = y;
+			USL_DrawString(drawn);
+			redraw = false;
+		}
+		VW_UpdateScreen();
+#endif // KD_MD
 
 		sc = LastScan;
 		LastScan = sc_None;
+#ifndef KD_MD
 		c = LastASCII;
 		LastASCII = key_None;
+#else // KD_MD
+		if (sc == sc_None)
+		{
+			if (TimeCount - lasttime > 20)
+			{
+				show ^= true;
+				redraw = true;
+				lasttime = TimeCount;
+			}
+			continue;
+		}
+#endif // KD_MD
 
+#ifndef KD_MD
 	asm	popf
 
 		switch (sc)
+#else // KD_MD
+		show = redraw = true;
+		lasttime = TimeCount;
+		if (sc == sc_UpArrow)
+			pick = pick? pick - 1 : sizeof(letters) - 2;
+		else if (sc == sc_DownArrow)
+			pick = pick < (int)sizeof(letters) - 2? pick + 1 : 0;
+		else if (sc == sc_LeftArrow)
+#endif // KD_MD
 		{
+#ifndef KD_MD
 		case sc_LeftArrow:
 			if (cursor)
 				cursor--;
@@ -1128,7 +1296,24 @@ US_LineInput(int x,int y,char *buf,char *def,boolean escok,
 		case sc_Return:
 			strcpy(buf,s);
 			done = true;
+#else // KD_MD
+			if (len)
+				s[--len] = '\0';
+		}
+		else if ((sc == sc_RightArrow) || ((sc == sc_Return) && !KD_StartHeld()))
+		{
+			USL_MeasureString(s,&w,&h);
+			if ((len < (maxchars? maxchars : MaxString - 2)) && (!maxwidth || (w + 8 < maxwidth)))
+			{
+				s[len++] = letters[pick];
+				s[len] = '\0';
+			}
+		}
+		else if (sc == sc_Return)
+		{
+#endif // KD_MD
 			result = true;
+#ifndef KD_MD
 			c = key_None;
 			break;
 		case sc_Escape:
@@ -1167,8 +1352,10 @@ US_LineInput(int x,int y,char *buf,char *def,boolean escok,
 		case sc_PgDn:
 		case sc_Insert:
 			c = key_None;
+#endif // KD_MD
 			break;
 		}
+#ifndef KD_MD
 
 		if (c)
 		{
@@ -1221,8 +1408,13 @@ US_LineInput(int x,int y,char *buf,char *def,boolean escok,
 			USL_XORICursor(x,y,s,cursor);
 
 		VW_UpdateScreen();
+#else // KD_MD
+		else if ((sc == sc_Escape) && escok)
+			break;
+#endif // KD_MD
 	}
 
+#ifndef KD_MD
 	if (cursorvis)
 		USL_XORICursor(x,y,s,cursor);
 	if (!result)
@@ -1231,9 +1423,22 @@ US_LineInput(int x,int y,char *buf,char *def,boolean escok,
 		py = y;
 		USL_DrawString(olds);
 	}
+#else // KD_MD
+	px = x,py = y;
+	USL_DrawString(drawn);
+	if (result)
+		strcpy(buf,s);
+	px = x,py = y;
+	USL_DrawString(result? s : def? def : "");
+#endif // KD_MD
 	VW_ShowCursor();
+#ifdef KD_MD
+	KD_Hint(hint);
+#endif // KD_MD
 	VW_UpdateScreen();
+#ifndef KD_MD
 
+#endif // KD_MD
 	IN_ClearKeysDown();
 	return(result);
 }
@@ -1267,7 +1472,11 @@ static	boolean		USL_CtlButtonCustom(UserCall,word,word),
 					USL_CtlSButtonCustom(UserCall,word,word),
 					USL_CtlCButtonCustom(UserCall,word,word),
 					USL_CtlCKbdButtonCustom(UserCall,word,word),
+#ifndef KD_MD
 					USL_CtlCJoyButtonCustom(UserCall,word,word);
+#else // KD_MD
+					USL_CtlXButtonCustom(UserCall,word,word);
+#endif // KD_MD
 
 					// The structure of a user interaction item
 typedef	struct	{
@@ -1280,6 +1489,7 @@ typedef	struct	{
 					boolean		(*custom)(UserCall,word,word);	// Custom routine
 					char		*text;			// Text for some items
 				} UserItem;
+#ifndef KD_MD
 typedef	struct	{
 					ScanCode	key;
 					word		i,n,		// Hit CtlPanels2[i][n]
@@ -1293,6 +1503,7 @@ static	ScanCode	*KeyMaps[] =
 						&KbdDefs[0].left, &KbdDefs[0].right,
 						&KbdDefs[0].downleft,&KbdDefs[0].down,&KbdDefs[0].downright,
 					};
+#endif // KD_MD
 
 // Some macros to make rectangle definition quite a bit less unpleasant
 #define	CtlPanelX	8
@@ -1302,12 +1513,21 @@ static	ScanCode	*KeyMaps[] =
 #define	CtlPanel3X	(8*8)
 #define	CtlPanel3Y	(7*8)
 
+#ifndef KD_MD
 #define	CtlPanelR(n)	{	CtlPanelX,CtlPanelY+(32 * (n)),\
 							CtlPanelX+40,CtlPanelY+(32 * (n)) + 32}
 #define	CtlPanel2R(x,y)	{	CtlPanel2X+(x)*8,CtlPanel2Y+(y)*8,\
 							CtlPanel2X+32+(x)*8,CtlPanel2Y+24+(y)*8}
 #define	CtlPanel3R(x,y)	{	CtlPanel3X+(x)*8,CtlPanel3Y+(y)*8,\
 							CtlPanel3X+32+(x)*8,CtlPanel3Y+24+(y)*8}
+#else // KD_MD
+#define	CtlPanelR(n)	{	{CtlPanelX,CtlPanelY+(32 * (n))},{CtlPanelX+40,CtlPanelY+(32 * (n)) + 32}}
+#define	CtlPanel2R(x,y)	{	{CtlPanel2X+(x)*8,CtlPanel2Y+(y)*8},{CtlPanel2X+32+(x)*8,CtlPanel2Y+24+(y)*8}}
+#define	CtlPanel3R(x,y)	{	{CtlPanel3X+(x)*8,CtlPanel3Y+(y)*8},{CtlPanel3X+32+(x)*8,CtlPanel3Y+24+(y)*8}}
+static	char		cheatlevel[12];
+static	int			cheatto;
+static	boolean		cheatgiven;
+#endif // KD_MD
 static	UserItem	CtlPanels[] =
 					{
 {CtlPanelR(0),uii_RadioButton,CTL_STARTUPPIC,CTL_STARTDNPIC,"Start or Resume a Game",sc_None,ui_Normal,USL_CtlButtonCustom},
@@ -1316,43 +1536,72 @@ static	UserItem	CtlPanels[] =
 {CtlPanelR(3),uii_RadioButton,CTL_CONTROLSUPPIC,CTL_CONTROLSDNPIC,"Choose Controls",sc_C,ui_Normal,USL_CtlButtonCustom},
 {CtlPanelR(4),uii_RadioButton,CTL_SOUNDUPPIC,CTL_SOUNDDNPIC,"Select Sound Device",sc_F2,ui_Normal,USL_CtlButtonCustom},
 {CtlPanelR(5),uii_RadioButton,CTL_MUSICUPPIC,CTL_MUSICDNPIC,"Turn Music On / Off",sc_F7,ui_Normal,USL_CtlButtonCustom},
+#ifndef KD_MD
 {-1,-1,-1,-1,uii_Bad}
+#else // KD_MD
+{{{-1,-1},{-1,-1}},uii_Bad}
+#endif // KD_MD
 					},
 					CtlPPanels[] =
 					{
 {CtlPanel2R(10,0),uii_RadioButton,CTL_P_NEWGAMEUPPIC,CTL_P_NEWGAMEDNPIC,"Choose Difficulty for the New Game",sc_F5,ui_Normal,USL_CtlPButtonCustom},
 {CtlPanel2R(15,0),uii_RadioButton,CTL_P_RESUMEUPPIC,CTL_P_RESUMEDNPIC,"Go Back to Current Game",sc_None,ui_Normal,USL_CtlPButtonCustom},
+#ifndef KD_MD
 {-1,-1,-1,-1,uii_Bad}
+#else // KD_MD
+{{{-1,-1},{-1,-1}},uii_Bad}
+#endif // KD_MD
 					},
 					CtlPSPanels[] =
 					{
 {CtlPanel3R(13,5),uii_Button,CTL_P_MEDUPPIC,CTL_P_MEDDNPIC,"Start New Game in Normal Mode",sc_None,ui_Normal,USL_CtlPSButtonCustom},
 {CtlPanel3R(8,5),uii_Button,CTL_P_EASYUPPIC,CTL_P_EASYDNPIC,"Start New Game in Easy Mode",sc_None,ui_Normal,USL_CtlPSButtonCustom},
 {CtlPanel3R(18,5),uii_Button,CTL_P_HARDUPPIC,CTL_P_HARDDNPIC,"Start New Game in Hard Mode",sc_None,ui_Normal,USL_CtlPSButtonCustom},
+#ifndef KD_MD
 {-1,-1,-1,-1,uii_Bad}
+#else // KD_MD
+{{{-1,-1},{-1,-1}},uii_Bad}
+#endif // KD_MD
 					},
 					CtlPRPanels[] =
 					{
 {CtlPanel3R(13,5),uii_Button,CTL_P_GORESUMEUPPIC,CTL_P_GORESUMEDNPIC,"Resume Current Game",sc_None,ui_Normal,USL_CtlPRButtonCustom},
+#ifndef KD_MD
 {-1,-1,-1,-1,uii_Bad}
+#else // KD_MD
+{{{-1,-1},{-1,-1}},uii_Bad}
+#endif // KD_MD
 					},
 					CtlHPanels[] =
 					{
 {CtlPanel2R(8,0),uii_Button,CTL_H_LOSTUPPIC,CTL_H_LOSTDNPIC,"Help Me, I'm Lost!",sc_F1,ui_Normal,USL_CtlHButtonCustom},
 {CtlPanel2R(13,0),uii_Button,CTL_H_CTRLUPPIC,CTL_H_CTRLDNPIC,"Get Help with Controls",sc_None,ui_Normal,USL_CtlHButtonCustom},
 {CtlPanel2R(18,0),uii_Button,CTL_H_STORYUPPIC,CTL_H_STORYDNPIC,"Read Story & Game Tips",sc_None,ui_Normal,USL_CtlHButtonCustom},
+#ifndef KD_MD
 {-1,-1,-1,-1,uii_Bad}
+#else // KD_MD
+{{{-1,-1},{-1,-1}},uii_Bad}
+#endif // KD_MD
 					},
 					CtlDPanels[] =
 					{
 {CtlPanel2R(9,0),uii_RadioButton,CTL_D_LSGAMEUPPIC,CTL_D_LSGAMEDNPIC,"Load or Save a Game",sc_F6,ui_Normal,USL_CtlDButtonCustom},
+#ifndef KD_MD
 {CtlPanel2R(15,0),uii_RadioButton,CTL_D_DOSUPPIC,CTL_D_DOSDNPIC,"Exit to DOS",sc_Q,ui_Normal,USL_CtlDButtonCustom},
 {-1,-1,-1,-1,uii_Bad}
+#else // KD_MD
+{CtlPanel2R(15,0),uii_RadioButton,CTL_D_DOSUPPIC,CTL_D_DOSDNPIC,"Leave the Game",sc_Q,ui_Normal,USL_CtlDButtonCustom},
+{{{-1,-1},{-1,-1}},uii_Bad}
+#endif // KD_MD
 					},
 					CtlDLSPanels[] =
 					{
+#ifndef KD_MD
 #define	CtlPanel3LSR(x,y)	{	CtlPanel3X+(x)*8,CtlPanel3Y+(y)*8,\
 								CtlPanel3X+32+(x)*8,CtlPanel3Y+16+(y)*8}
+#else // KD_MD
+#define	CtlPanel3LSR(x,y)	{	{CtlPanel3X+(x)*8,CtlPanel3Y+(y)*8},{CtlPanel3X+32+(x)*8,CtlPanel3Y+16+(y)*8}}
+#endif // KD_MD
 {CtlPanel3LSR(1,0),uii_Button,CTL_D_LOADUPPIC,CTL_D_LOADDNPIC,"Load This Game",sc_None,ui_Normal,USL_CtlDLButtonCustom},
 {CtlPanel3LSR(6,0),uii_Button,CTL_D_SAVEUPPIC,CTL_D_SAVEDNPIC,"Save Current Game Here",sc_None,ui_Normal,USL_CtlDSButtonCustom},
 {CtlPanel3LSR(1,2),uii_Button,CTL_D_LOADUPPIC,CTL_D_LOADDNPIC,"Load This Game",sc_None,ui_Normal,USL_CtlDLButtonCustom},
@@ -1367,26 +1616,49 @@ static	UserItem	CtlPanels[] =
 {CtlPanel3LSR(6,10),uii_Button,CTL_D_SAVEUPPIC,CTL_D_SAVEDNPIC,"Save Current Game Here",sc_None,ui_Normal,USL_CtlDSButtonCustom},
 {CtlPanel3LSR(1,12),uii_Button,CTL_D_LOADUPPIC,CTL_D_LOADDNPIC,"Load This Game",sc_None,ui_Normal,USL_CtlDLButtonCustom},
 {CtlPanel3LSR(6,12),uii_Button,CTL_D_SAVEUPPIC,CTL_D_SAVEDNPIC,"Save Current Game Here",sc_None,ui_Normal,USL_CtlDSButtonCustom},
+#ifndef KD_MD
 {-1,-1,-1,-1,uii_Bad}
+#else // KD_MD
+{{{-1,-1},{-1,-1}},uii_Bad}
+#endif // KD_MD
 					},
 					CtlDEPanels[] =
 					{
+#ifndef KD_MD
 #define	CtlPanel3ER(x,y)	{	CtlPanel3X+(x)*8,CtlPanel3Y+(y)*8,\
 								CtlPanel3X+40+(x)*8,CtlPanel3Y+24+(y)*8}
 {CtlPanel3ER(12,5),uii_Button,CTL_D_EXITUPPIC,CTL_D_EXITDNPIC,"Really Exit to DOS",sc_None,ui_Normal,USL_CtlDEButtonCustom},
 {-1,-1,-1,-1,uii_Bad}
+#else // KD_MD
+#define	CtlPanel3ER(x,y)	{	{CtlPanel3X+(x)*8,CtlPanel3Y+(y)*8},{CtlPanel3X+40+(x)*8,CtlPanel3Y+24+(y)*8}}
+{CtlPanel3ER(12,5),uii_Button,CTL_D_EXITUPPIC,CTL_D_EXITDNPIC,"Really Leave the Game",sc_None,ui_Normal,USL_CtlDEButtonCustom},
+{{{-1,-1},{-1,-1}},uii_Bad}
+#endif // KD_MD
 					},
 					CtlCPanels[] =
 					{
+#ifndef KD_MD
 {CtlPanel2R(8,0),uii_RadioButton,CTL_C_KBDUPPIC,CTL_C_KBDDNPIC,"Use / Configure Keyboard",sc_F3,ui_Normal,USL_CtlCButtonCustom},
+#else // KD_MD
+{CtlPanel2R(8,0),uii_RadioButton,CTL_C_KBDUPPIC,CTL_C_KBDDNPIC,"Choose the Buttons",sc_F3,ui_Normal,USL_CtlCButtonCustom},
+#endif // KD_MD
 {CtlPanel2R(13,0),uii_RadioButton,CTL_C_JOY1UPPIC,CTL_C_JOY1DNPIC,"Use / Configure Joystick 1",sc_None,ui_Normal,USL_CtlCButtonCustom},
 {CtlPanel2R(18,0),uii_RadioButton,CTL_C_JOY2UPPIC,CTL_C_JOY2DNPIC,"Use / Configure Joystick 2",sc_None,ui_Normal,USL_CtlCButtonCustom},
+#ifndef KD_MD
 {-1,-1,-1,-1,uii_Bad}
+#else // KD_MD
+{{{-1,-1},{-1,-1}},uii_Bad}
+#endif // KD_MD
 					},
+#ifndef KD_MD
 #define	CtlPanelKC3R(x,y)	{	CtlPanel3X+(x)*8,CtlPanel3Y+(y)*8,\
 								CtlPanel3X+56+(x)*8,CtlPanel3Y+32+(y)*8}
+#else // KD_MD
+#define	CtlPanelKC3R(x,y)	{	{CtlPanel3X+(x)*8,CtlPanel3Y+(y)*8},{CtlPanel3X+56+(x)*8,CtlPanel3Y+32+(y)*8}}
+#endif // KD_MD
 					CtlCKbdPanels[] =
 					{
+#ifndef KD_MD
 {CtlPanelKC3R(1,2),uii_KeyCap,CTL_KEYCAPPIC,CTL_KEYCAPCURPIC,"Define Key for Jumping",sc_None,ui_Normal,USL_CtlCKbdButtonCustom},
 {CtlPanelKC3R(1,6),uii_KeyCap,CTL_KEYCAPPIC,CTL_KEYCAPCURPIC,"Define Key for Throwing",sc_None,ui_Normal,USL_CtlCKbdButtonCustom},
 {CtlPanelKC3R(8,0),uii_KeyCap,CTL_KEYCAPPIC,CTL_KEYCAPCURPIC,"Define Key to move Up & Left",sc_None,ui_Normal,USL_CtlCKbdButtonCustom},
@@ -1403,6 +1675,12 @@ static	UserItem	CtlPanels[] =
 					{
 {CtlPanel3R(13,5),uii_Button,CTL_C_CALIBRATEUPPIC,CTL_C_CALIBRATEDNPIC,"Configure Joystick",sc_None,ui_Normal,USL_CtlCJoyButtonCustom},
 {-1,-1,-1,-1,uii_Bad}
+#else // KD_MD
+{CtlPanelKC3R(11,2),uii_KeyCap,CTL_KEYCAPPIC,CTL_KEYCAPCURPIC,"Choose the Button for Jumping",sc_None,ui_Normal,USL_CtlCKbdButtonCustom},
+{CtlPanelKC3R(11,7),uii_KeyCap,CTL_KEYCAPPIC,CTL_KEYCAPCURPIC,"Choose the Button for Throwing",sc_None,ui_Normal,USL_CtlCKbdButtonCustom},
+{CtlPanel3R(4,11),uii_CheckBox,CTL_CHECKUPPIC,CTL_CHECKDNPIC,"Say what the Buttons do, in Play",sc_None,ui_Normal,0,"Buttons always shown"},
+{{{-1,-1},{-1,-1}},uii_Bad}
+#endif // KD_MD
 					},
 					CtlSPanels[] =
 					{
@@ -1411,6 +1689,7 @@ static	UserItem	CtlPanels[] =
 {CtlPanel2R(13,0),uii_RadioButton,CTL_S_ADLIBUPPIC,CTL_S_ADLIBDNPIC,"Use AdLib Sound Effects",sc_None,ui_Normal,USL_CtlSButtonCustom},
 {CtlPanel2R(18,0),uii_RadioButton,CTL_S_SNDBLUPPIC,CTL_S_SNDBLDNPIC,"Use SoundBlaster Sound Effects",sc_None,ui_Normal,USL_CtlSButtonCustom},
 {CtlPanel2R(23,0),uii_RadioButton,CTL_S_SNDSRCUPPIC,CTL_S_SNDSRCDNPIC,"Use Sound Source Sound Effects",sc_None,ui_Normal,USL_CtlSButtonCustom},
+#ifndef KD_MD
 {-1,-1,-1,-1,uii_Bad}
 					},
 					CtlSSSPanels[] =
@@ -1418,12 +1697,29 @@ static	UserItem	CtlPanels[] =
 {CtlPanel3R(7,2),uii_CheckBox,CTL_CHECKUPPIC,CTL_CHECKDNPIC,"Turn Tandy Mode On / Off",sc_None,ui_Normal,0,"Tandy Mode"},
 {CtlPanel3R(7,6),uii_CheckBox,CTL_CHECKUPPIC,CTL_CHECKDNPIC,"Switch between LPT1 & LPT2",sc_None,ui_Normal,0,"Use LPT2"},
 {-1,-1,-1,-1,uii_Bad}
+#else // KD_MD
+{{{-1,-1},{-1,-1}},uii_Bad}
+#endif // KD_MD
 					},
 					CtlMPanels[] =
 					{
 {CtlPanel2R(9,0),uii_RadioButton,CTL_M_NOMUSUPPIC,CTL_M_NOMUSDNPIC,"Background Music Off"},
 {CtlPanel2R(15,0),uii_RadioButton,CTL_M_ADLIBUPPIC,CTL_M_ADLIBDNPIC,"Use AdLib/SoundBlaster Music"},
+#ifndef KD_MD
 {-1,-1,-1,-1,uii_Bad}
+#else // KD_MD
+{{{-1,-1},{-1,-1}},uii_Bad}
+					},
+					CtlXPanels[] =		// cheats, in place of the music
+					{
+{CtlPanel3R(1,1),uii_CheckBox,CTL_CHECKUPPIC,CTL_CHECKDNPIC,"Nothing can hurt Keen",sc_None,ui_Normal,USL_CtlXButtonCustom,"God Mode"},
+{CtlPanel3R(1,5),uii_CheckBox,CTL_CHECKUPPIC,CTL_CHECKDNPIC,"Hold the Jump Button to fly",sc_None,ui_Normal,USL_CtlXButtonCustom,"Fly"},
+{CtlPanel3R(1,9),uii_CheckBox,CTL_CHECKUPPIC,CTL_CHECKDNPIC,"Flower Powers, Bombs, Keys, a Life",sc_None,ui_Normal,USL_CtlXButtonCustom,"Free Items"},
+{CtlPanel3R(15,1),uii_CheckBox,CTL_CHECKUPPIC,CTL_CHECKDNPIC,"Choose a Level",sc_None,ui_Normal,USL_CtlXButtonCustom,cheatlevel},
+{CtlPanel3R(15,5),uii_CheckBox,CTL_CHECKUPPIC,CTL_CHECKDNPIC,"Go to that Level",sc_None,ui_Normal,USL_CtlXButtonCustom,"Go there"},
+{CtlPanel3R(15,9),uii_CheckBox,CTL_CHECKUPPIC,CTL_CHECKDNPIC,"This Level is done",sc_None,ui_Normal,USL_CtlXButtonCustom,"Finish this"},
+{{{-1,-1},{-1,-1}},uii_Bad}
+#endif // KD_MD
 					},
 					*CtlPanels2[] =
 					{
@@ -1490,6 +1786,7 @@ USL_ShowHelp(char *s)
 	US_PrintCentered(s);
 
 	US_RestoreWindow(&wr);
+#ifndef KD_MD
 }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -1524,6 +1821,7 @@ USL_HandleError(int num)
 
 	VW_ShowCursor();
 	VW_UpdateScreen();
+#endif // KD_MD
 }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -1708,6 +2006,7 @@ USL_IsInRect(word x,word y,word *index,word *number)
 
 ///////////////////////////////////////////////////////////////////////////
 //
+#ifndef KD_MD
 //	USL_TrackItem() - Tracks the given item. If the cursor is inside of the
 //		item, it's redrawn as down. If the cursor is outside, the item is
 //		drawn in its original state. Returns true if the button was released
@@ -1809,20 +2108,27 @@ USL_TrackItem(word hiti,word hitn)
 
 ///////////////////////////////////////////////////////////////////////////
 //
+#endif // KD_MD
 //	USL_GlideCursor() - Smoothly moves the cursor to the given location
 //
 ///////////////////////////////////////////////////////////////////////////
 static void
 USL_GlideCursor(long newx,long newy)
 {
+#ifndef KD_MD
 	word	steps;
+#else // KD_MD
+	const word	steps = 4;
+#endif // KD_MD
 	long	x,y,
 			dx,dy;
+#ifndef KD_MD
 
 	if (grmode == CGAGR)
 		steps = 1;
 	else
 		steps = 8;
+#endif // KD_MD
 
 	x = (long)CursorX << 16;
 	dx = ((newx << 16) - x) / steps;
@@ -2016,12 +2322,14 @@ USL_FindRect(Rect r,Motion xd,Motion yd)
 	|| 	(good = goods[i3])
 	|| 	(good = &r)
 	);
+#ifndef KD_MD
 #if 0
 	CursorX = good->lr.x - 8;
 	CursorY = good->lr.y - 8;
 	CursorBad = true;
 	US_UpdateCursor();
 #endif
+#endif // KD_MD
 	USL_GlideCursor(good->lr.x - 8,good->lr.y - 8);
 }
 
@@ -2079,32 +2387,45 @@ USL_CtlButtonCustom(UserCall call,word i,word n)
 
 ///////////////////////////////////////////////////////////////////////////
 //
+#ifndef KD_MD
 //	USL_CtlCKbdButtonCustom() - The custom routine for the keyboard keycaps.
 //		This routine gets a scancode and puts it in the appropriate
 //		KbdDefs[0] member.
+#else // KD_MD
+//	USL_CtlCKbdButtonCustom() - which button jumps and which throws
+#endif // KD_MD
 //
 ///////////////////////////////////////////////////////////////////////////
 static boolean
 USL_CtlCKbdButtonCustom(UserCall call,word i,word n)
 {
+#ifndef KD_MD
 	boolean		state;
 	word		j;
 	ScanCode	scan;
 	longword	time;
+#endif // KD_MD
 	UserItem	*ip;
 
 	if (call != uic_Hit)
 		return(false);
 
 	ip = &TheItems[i][n];
+#ifndef KD_MD
 
+#endif // KD_MD
 	fontcolor = F_SECONDCOLOR;
+#ifndef KD_MD
 	USL_ShowHelp(ip->help);
+#else // KD_MD
+	USL_ShowHelp("Press the Button for it");
+#endif // KD_MD
 	fontcolor = F_BLACK;
 	VW_HideCursor();
 	VWB_DrawPic(ip->r.ul.x,ip->r.ul.y,ip->picdown);
 	VW_UpdateScreen();
 
+#ifndef KD_MD
 	LastScan = sc_None;
 	time = TimeCount;
 	state = true;
@@ -2159,34 +2480,114 @@ USL_CtlCKbdButtonCustom(UserCall call,word i,word n)
 	}
 
 	USL_DrawItem(i,n);
+#else // KD_MD
+	KD_AskButton(n);
+	CtlCKbdPanels[0].text = KD_ButtonName(0);
+	CtlCKbdPanels[1].text = KD_ButtonName(1);
+	IN_ClearKeysDown();
+	FlushHelp = true;
+	USL_DrawItem(i,0);
+	USL_DrawItem(i,1);
+#endif // KD_MD
 	VW_ShowCursor();
 	VW_UpdateScreen();
+#ifndef KD_MD
 
+#endif // KD_MD
 	return(true);
 }
 
 ///////////////////////////////////////////////////////////////////////////
 //
+#ifndef KD_MD
 //	USL_CtlCJoyButtonCustom() - The custom button routine for joystick
 //		calibration
+#else // KD_MD
+//	USL_CtlXButtonCustom() - the PC version's debug keys
+#endif // KD_MD
 //
 ///////////////////////////////////////////////////////////////////////////
 static boolean
+#ifndef KD_MD
 USL_CtlCJoyButtonCustom(UserCall call,word i,word n)
+#else // KD_MD
+USL_CtlXButtonCustom(UserCall call,word i,word n)
+#endif // KD_MD
 {
+#ifndef KD_MD
 	boolean Done = false;
 	word	joy,
 			minx,maxx,
 			miny,maxy;
+#else // KD_MD
+	UserItem	*ip;
+	int			j;
+#endif // KD_MD
 
+#ifndef KD_MD
 	i++,n++;	// Shut the compiler up
 
 	if (call != uic_Hit)
+#else // KD_MD
+	ip = &TheItems[i][n];
+	if (call == uic_Draw)
+	{
+		ip->picup = (n == 0 && godmode) || (n == 1 && jumpcheat) || (n == 2 && cheatgiven)? CTL_CHECKDNPIC : CTL_CHECKUPPIC;
+		strcpy(cheatlevel,"Level ");
+		ltoa(cheatto,cheatlevel + 6,10);
+		strcat(cheatlevel," ");
+		return(false);
+	}
+	if (ip->sel & ui_Disabled)
+#endif // KD_MD
 		return(false);
 
+#ifndef KD_MD
 	IN_ClearKeysDown();
 	joy = USL_FindDown(CtlCPanels) - 1;
+#else // KD_MD
+	switch (n)
+	{
+	case 0:
+		godmode = !godmode;
+		break;
+	case 1:
+		jumpcheat = !jumpcheat;
+		break;
+	case 2:
+		gamestate.flowerpowers = 99;
+		gamestate.boobusbombs = 99;
+		gamestate.keys = 99;
+		gamestate.lives++;
+		cheatgiven = true;
+		SD_PlaySound(EXTRAKEENSND);
+		break;
+	case 3:
+		do
+			if (++cheatto > 16)
+				cheatto = 0;
+		while (!KD_HasLevel(cheatto));
+		break;
+	case 4:
+		gamestate.mapon = cheatto;
+		playstate = warptolevel;
+		ResumeGame = true;
+		return(true);
+	case 5:
+		playstate = gamestate.mapon == 15? victorious : levelcomplete;		// Boobus' room
+		ResumeGame = true;
+		return(true);
+	}
+	USL_DrawItem(i,n);
+	return(true);
+}
+static void
+USL_SetUpCheats(void)
+{
+	int	i;
+#endif // KD_MD
 
+#ifndef KD_MD
 	VW_HideCursor();
 	FlushHelp = true;
 	fontcolor = F_SECONDCOLOR;
@@ -2238,6 +2639,18 @@ USL_CtlCJoyButtonCustom(UserCall call,word i,word n)
 	VW_ShowCursor();
 
 	return(false);
+#else // KD_MD
+	CtlPanels2[5] = CtlXPanels;
+	CtlPanels[5].help = "Cheats";
+	cheatgiven = false;
+	cheatto = gamestate.mapon;
+	do
+		if (++cheatto > 16)
+			cheatto = 0;
+	while (!KD_HasLevel(cheatto));
+	for (i = 1;i < 6;i++)
+		CtlXPanels[i].sel = !ingame || (i == 5 && !gamestate.mapon)? ui_Disabled : ui_Normal;
+#endif // KD_MD
 }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -2260,6 +2673,7 @@ USL_ClearBottom(void)
 
 ///////////////////////////////////////////////////////////////////////////
 //
+#ifndef KD_MD
 //	USL_FormatHelp() - Formats helptext. Runs through and calculates the
 //		number of lines, and the offset for the start of each line. Stops
 //		after len bytes or when it hits a tilde ('~'). Munges the text.
@@ -2329,17 +2743,33 @@ USL_FormatHelp(char far *text,long len)
 ///////////////////////////////////////////////////////////////////////////
 //
 //	USL_DrawHelp() - Draws helptext in the current window
+#else // KD_MD
+//	USL_DoHelp() - the text is already broken into lines
+#endif // KD_MD
 //
 ///////////////////////////////////////////////////////////////////////////
 static void
+#ifndef KD_MD
 USL_DrawHelp(char far *text,word start,word end,word line,word h,word far *lp)
+#else // KD_MD
+USL_DoHelp(const KD_Help *text)
+#endif // KD_MD
 {
+#ifndef KD_MD
 	px = WindowX + 4;
 	py = WindowY + (line * h);
 	for (lp += start;start < end;start++,px = WindowX + 4,py += h)
 		USL_DrawString(text + *lp++);
 }
+#else // KD_MD
+	word		w,h;
+	int			i,cur = 0,page,last;
+	boolean		moved = true;
+	WindowRec	wr;
+	long		hint = KD_Hint(HINT_PAGES);
+#endif // KD_MD
 
+#ifndef KD_MD
 ///////////////////////////////////////////////////////////////////////////
 //
 //	USL_DoHelp() - Formats and displays the specified help
@@ -2364,35 +2794,66 @@ USL_DoHelp(memptr text,long len)
 	CursorInfo	info;
 
 	USL_ShowHelp("Arrow Keys Move / Escape Exits");
+#else // KD_MD
+	USL_ShowHelp("Pad Moves / B Exits");
+#endif // KD_MD
 	fontcolor = F_BLACK;
 
 	US_SaveWindow(&wr);
 	US_RestoreWindow(&BottomWindow);
+#ifndef KD_MD
 	US_ClearWindow();
+#endif // KD_MD
 
 	VW_HideCursor();
+#ifndef KD_MD
 	VW_UpdateScreen();
 
 	lines = USL_FormatHelp((char far *)text,len);
+#endif // KD_MD
 	USL_MeasureString("",&w,&h);
 	page = WindowH / h;
+#ifndef KD_MD
 	cur = 0;
 	lp = LineOffsets;
+#else // KD_MD
+	last = text->lines - page;
+	if (last < 0)
+		last = 0;
+#endif // KD_MD
 
 	IN_ClearKeysDown();
+#ifndef KD_MD
 	moved = true;
 	lasttime = 0;
 	scroll = 0;
 	done = false;
 	waitkey = sc_None;
 	while (!done)
+#else // KD_MD
+	while (LastScan != sc_Escape && LastScan != sc_Return)
+#endif // KD_MD
 	{
 		if (moved)
 		{
+#ifndef KD_MD
 			while (TimeCount - lasttime < 5)
 				;
 			lasttime = TimeCount;
+#else // KD_MD
+			US_ClearWindow();
+			for (i = 0;(i < page) && (cur + i < text->lines);i++)
+			{
+				px = WindowX + 4;
+				py = WindowY + i * h;
+				USL_DrawString(text->line[cur + i]);
+			}
+			moved = false;
+		}
+		VW_UpdateScreen();
+#endif // KD_MD
 
+#ifndef KD_MD
 			if (scroll == -1)
 			{
 				top = cur;
@@ -2544,12 +3005,36 @@ USL_DoHelp(memptr text,long len)
 				break;
 			}
 		}
+#else // KD_MD
+		i = cur;
+		if (IN_KeyDown(sc_UpArrow))
+			cur--;
+		else if (IN_KeyDown(sc_DownArrow))
+			cur++;
+		else if (IN_KeyDown(sc_LeftArrow))
+			cur -= page - 1;
+		else if (IN_KeyDown(sc_RightArrow))
+			cur += page - 1;
+		IN_ClearKey(sc_UpArrow);
+		IN_ClearKey(sc_DownArrow);
+		IN_ClearKey(sc_LeftArrow);
+		IN_ClearKey(sc_RightArrow);
+		if (cur < 0)
+			cur = 0;
+		if (cur > last)
+			cur = last;
+		moved = cur != i;
+#endif // KD_MD
 	}
 	IN_ClearKeysDown();
+#ifndef KD_MD
 	do
 	{
 		IN_ReadCursor(&info);
 	} while (info.button0 || info.button1);
+#else // KD_MD
+	KD_Hint(hint);
+#endif // KD_MD
 
 	VW_ShowCursor();
 	US_ClearWindow();
@@ -2580,6 +3065,7 @@ USL_CtlHButtonCustom(UserCall call,word i,word n)
 
 	USL_ClearBottom();
 
+#ifndef KD_MD
 	fontcolor = F_SECONDCOLOR;
 	USL_ShowHelp("Loading & Formatting Text...");
 	VW_UpdateScreen();
@@ -2654,6 +3140,9 @@ extern	char	far gametext,far context,far story;
 			MM_FreePtr(&LineOffsets);
 	}
 #endif
+#else // KD_MD
+	USL_DoHelp(&kd_help[n == 0? 1 : n == 1? 0 : 2]);	// the controls come first
+#endif // KD_MD
 
 	fontcolor = F_BLACK;
 
@@ -2731,10 +3220,14 @@ USL_DLSRect(UserItem *ip)
 static boolean
 USL_CtlDLButtonCustom(UserCall call,word i,word n)
 {
+#ifndef KD_MD
 	char		*filename,
 				msg[MaxGameName + 12];
 	word		err;
 	int			file;
+#else // KD_MD
+	char		msg[MaxGameName + 12];
+#endif // KD_MD
 	UserItem	*ip;
 	SaveGame	*game;
 	WindowRec 	wr;
@@ -2759,8 +3252,10 @@ USL_CtlDLButtonCustom(UserCall call,word i,word n)
 		if (ip->sel & ui_Disabled)
 			return(false);
 
+#ifndef KD_MD
 		LeaveDriveOn++;
 		filename = USL_GiveSaveName(n / 2);
+#endif // KD_MD
 
 		US_SaveWindow(&wr);
 		US_CenterWindow(30,3);
@@ -2771,6 +3266,7 @@ USL_CtlDLButtonCustom(UserCall call,word i,word n)
 		VW_HideCursor();
 		VW_UpdateScreen();
 
+#ifndef KD_MD
 		err = 0;
 		if ((file = open(filename,O_BINARY | O_RDONLY)) != -1)
 		{
@@ -2784,7 +3280,12 @@ USL_CtlDLButtonCustom(UserCall call,word i,word n)
 				USL_HandleError(err = errno);
 			close(file);
 		}
+#else // KD_MD
+		if (KD_LoadGame(n / 2))
+			loadedgame = true;
+#endif // KD_MD
 		else
+#ifndef KD_MD
 			USL_HandleError(err = errno);
 		if (err)
 			abortgame = true;
@@ -2794,11 +3295,16 @@ USL_CtlDLButtonCustom(UserCall call,word i,word n)
 
 		if (loadedgame)
 			Paused = true;
+#else // KD_MD
+			USL_ShowHelp("This Game is Damaged");
+#endif // KD_MD
 
 		VW_ShowCursor();
 		US_RestoreWindow(&wr);
+#ifndef KD_MD
 
 		LeaveDriveOn--;
+#endif // KD_MD
 		break;
 	}
 	return(false);
@@ -2813,9 +3319,11 @@ static boolean
 USL_CtlDSButtonCustom(UserCall call,word i,word n)
 {
 	boolean		ok;
+#ifndef KD_MD
 	char		*filename;
 	word		err;
 	int			file;
+#endif // KD_MD
 	Rect		r;
 	UserItem	*ip;
 	SaveGame	*game;
@@ -2831,11 +3339,19 @@ USL_CtlDSButtonCustom(UserCall call,word i,word n)
 
 	FlushHelp = true;
 	fontcolor = F_SECONDCOLOR;
+#ifndef KD_MD
 	USL_ShowHelp("Enter Game Name / Escape Aborts");
+#else // KD_MD
+	USL_ShowHelp("Pad: Letters / Start: Done");
+#endif // KD_MD
 	fontcolor = F_BLACK;
 
 	r = USL_DLSRect(ip - 1);
+#ifndef KD_MD
 	ok = US_LineInput(px,py,game->name,game->present? game->name : nil,true,
+#else // KD_MD
+	ok = US_LineInput(px,py,game->name,game->present? game->name : levelnames[mapon],true,
+#endif // KD_MD
 						MaxGameName,r.lr.x - r.ul.x - 8);
 	if (!strlen(game->name))
 		strcpy(game->name,"Untitled");
@@ -2847,6 +3363,7 @@ USL_CtlDSButtonCustom(UserCall call,word i,word n)
 		VW_HideCursor();
 		VW_UpdateScreen();
 
+#ifndef KD_MD
 		LeaveDriveOn++;
 		filename = USL_GiveSaveName(n / 2);
 		err = 0;
@@ -2873,10 +3390,24 @@ USL_CtlDSButtonCustom(UserCall call,word i,word n)
 			ok = false;
 		}
 		LeaveDriveOn--;
+#else // KD_MD
+		ok = KD_SaveGame(n / 2);
+		if (!ok)
+			KD_CheckGames();
+#endif // KD_MD
 
 		VW_ShowCursor();
 		US_RestoreWindow(&wr);
 		USL_DoHit(i - 1,0);
+#ifdef KD_MD
+		if (!ok)
+		{
+			fontcolor = F_SECONDCOLOR;
+			USL_ShowHelp("No Room to Save this Game");
+			fontcolor = F_BLACK;
+			FlushHelp = false;
+		}
+#endif // KD_MD
 		VW_UpdateScreen();
 	}
 
@@ -2915,6 +3446,7 @@ USL_CtlSButtonCustom(UserCall call,word i,word n)
 
 	USL_ClearBottom();
 
+#ifndef KD_MD
 	if (n == sdm_SoundSource)
 	{
 		j = 0;
@@ -2927,6 +3459,9 @@ USL_CtlSButtonCustom(UserCall call,word i,word n)
 	}
 	else
 		TheItems[i + 1] = nil;
+#else // KD_MD
+	TheItems[i + 1] = nil;
+#endif // KD_MD
 
 	return(false);
 }
@@ -3018,8 +3553,13 @@ USL_CtlPSButtonCustom(UserCall call,word i,word n)
 			restartgame = gd_Hard;
 			break;
 		}
+#ifndef KD_MD
 		if (restartgame && ingame && USL_ResetGame)
 			USL_ResetGame();
+#else // KD_MD
+		if (restartgame && ingame)
+			ResetGame();
+#endif // KD_MD
 		result = false;
 		break;
 	case uic_Draw:
@@ -3086,7 +3626,9 @@ static boolean
 USL_CtlCButtonCustom(UserCall call,word i,word n)
 {
 	word		j;
+#ifndef KD_MD
 	Point		p;
+#endif // KD_MD
 	UserItem	*ip;
 
 	if (call != uic_Hit)
@@ -3097,6 +3639,7 @@ USL_CtlCButtonCustom(UserCall call,word i,word n)
 		return(false);
 
 	USL_ClearBottom();
+#ifndef KD_MD
 	if (n == 0)	// Keyboard
 	{
 		TheItems[i + 1] = ip = CtlCKbdPanels;
@@ -3105,6 +3648,9 @@ USL_CtlCButtonCustom(UserCall call,word i,word n)
 	}
 	else
 		TheItems[i + 1] = ip = CtlCJoyPanels;
+#else // KD_MD
+	TheItems[i + 1] = ip = CtlCKbdPanels;
+#endif // KD_MD
 
 	j = 0;
 	while (ip && (ip->type != uii_Bad))
@@ -3133,10 +3679,19 @@ USL_HitHotKey(int i,int n)
 		if ((n = USL_FindDown(TheItems[i])) == -1)
 			n = 0;
 		ip += n;
+#ifndef KD_MD
 		CursorX = ip->r.lr.x - 8;
 		CursorY = ip->r.lr.y - 8;
 		CursorBad = true;
+#endif // KD_MD
 	}
+#ifdef KD_MD
+	else								// nothing below it (help)
+		ip = &TheItems[i - 1][n];
+	CursorX = ip->r.lr.x - 8;
+	CursorY = ip->r.lr.y - 8;
+	CursorBad = true;
+#endif // KD_MD
 }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -3154,6 +3709,7 @@ USL_CheckScan(word *ci,word *cn)
 	if (!LastScan)
 		return(false);
 
+#ifndef KD_MD
 #if 1	// DEBUG - probably kill this code
 	// Use 1..? for the items across the top row
 	if (TheItems[1] && !IN_KeyDown(sc_RShift))
@@ -3186,6 +3742,7 @@ USL_CheckScan(word *ci,word *cn)
 		}
 	}
 #endif
+#endif // KD_MD
 
 	// Check normal hotkeys for the leftmost column
 	for (i = 0;CtlPanels[i].type != uii_Bad;i++)
@@ -3245,7 +3802,13 @@ USL_SetUpCtlPanel(void)
 
 	// Set up load/save buttons
 	USL_TurnOff(CtlDLSPanels);
+#ifndef KD_MD
 	for (i = 0;i < MaxSaveGames;i++)
+#else // KD_MD
+	if (SAVE_SLOTS < MaxSaveGames)
+		CtlDLSPanels[SAVE_SLOTS * 2].type = uii_Bad;
+	for (i = 0;i < SAVE_SLOTS;i++)
+#endif // KD_MD
 	{
 		if (!Games[i].present)
 			CtlDLSPanels[i * 2].sel = ui_Disabled;
@@ -3253,8 +3816,13 @@ USL_SetUpCtlPanel(void)
 			CtlDLSPanels[(i * 2) + 1].sel = ui_Disabled;
 	}
 
+#ifndef KD_MD
 	// Set up Controls
+#else // KD_MD
+	// Set up Controls							KD_MD: from here on
+#endif // KD_MD
 	USL_TurnOff(CtlCPanels);
+#ifndef KD_MD
 	CtlCPanels[1].sel = JoysPresent[0]? ui_Normal : ui_Disabled;
 	CtlCPanels[2].sel = JoysPresent[1]? ui_Normal : ui_Disabled;
 	if (Controls[0] == ctrl_Keyboard)
@@ -3266,13 +3834,24 @@ USL_SetUpCtlPanel(void)
 		CtlCPanels[2].key = sc_F4;
 	else
 		CtlCPanels[1].key = sc_F4;
+#else // KD_MD
+	CtlCPanels[0].sel = ui_Selected;
+	CtlCPanels[1].sel = CtlCPanels[2].sel = ui_Disabled;
+	CtlCKbdPanels[0].text = KD_ButtonName(0);
+	CtlCKbdPanels[1].text = KD_ButtonName(1);
+#endif // KD_MD
 
+#ifndef KD_MD
 	// Set up Keyboard
 	for (i = 0;i < 10;i++)
 		CtlCKbdPanels[i].text = IN_GetScanName(*(KeyMaps[i]));
+#else // KD_MD
+	CtlCKbdPanels[2].sel = KD_HintMode(-1) == 2? ui_Selected : ui_Normal;
+#endif // KD_MD
 
 	// Set up Sounds
 	USL_TurnOff(CtlSPanels);
+#ifndef KD_MD
 	CtlSPanels[sdm_AdLib].sel = AdLibPresent? ui_Normal : ui_Disabled;
 #if 0	// DEBUG - hack because no space for digitized sounds on Keen Dreams
 	CtlSPanels[sdm_SoundBlaster].sel =
@@ -3284,16 +3863,31 @@ USL_SetUpCtlPanel(void)
 	CtlSPanels[sdm_SoundSource].sel = ui_Disabled;
 #endif
 	CtlSPanels[SoundMode].sel |= ui_Selected;
+#else // KD_MD
+	CtlSPanels[3].sel = CtlSPanels[4].sel = ui_Disabled;
+	CtlSPanels[KD_SoundMode(-1)].sel |= ui_Selected;
+#endif // KD_MD
 
+#ifndef KD_MD
 	// Set up SoundSource
 	USL_TurnOff(CtlSSSPanels);
 	CtlSSSPanels[0].sel = ssIsTandy? ui_Selected : ui_Normal;
 	CtlSSSPanels[1].sel = (ssPort == 2)? ui_Selected : ui_Normal;
 
 	// Set up Music
+#else // KD_MD
+
+#endif // KD_MD
 	USL_TurnOff(CtlMPanels);
+#ifndef KD_MD
 	CtlMPanels[smm_AdLib].sel = AdLibPresent? ui_Normal : ui_Disabled;
 	CtlMPanels[MusicMode].sel |= ui_Selected;
+#else // KD_MD
+	CtlMPanels[0].sel = ui_Selected;
+	CtlMPanels[1].sel = ui_Disabled;
+	if (KD_Cheats())
+		USL_SetUpCheats();
+#endif // KD_MD
 }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -3307,6 +3901,7 @@ USL_TearDownCtlPanel(void)
 {
 	int	i;
 
+#ifndef KD_MD
 	i = USL_FindDown(CtlCPanels);
 	if (i != -1)
 	{
@@ -3315,9 +3910,11 @@ USL_TearDownCtlPanel(void)
 	}
 
 	CtlCPanels[1].key = CtlCPanels[2].key = sc_None;
+#endif // KD_MD
 
 	i = USL_FindDown(CtlSPanels);
 	if (i != -1)
+#ifndef KD_MD
 		SD_SetSoundMode(i);
 
 	ssIsTandy = CtlSSSPanels[0].sel & ui_Selected;
@@ -3342,6 +3939,14 @@ USL_TearDownCtlPanel(void)
 			CA_LoadAllSounds();
 		}
 	}
+#else // KD_MD
+		KD_SoundMode(i);
+	if (CtlCKbdPanels[2].sel & ui_Selected)
+		KD_HintMode(2);
+	else if (KD_HintMode(-1) == 2)
+		KD_HintMode(1);
+	KD_SaveConfig();
+#endif // KD_MD
 }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -3353,6 +3958,9 @@ void
 US_ControlPanel(void)
 {
 	char		gamename[MaxGameName + 10 + 1];
+#ifdef KD_MD
+	long		hint;
+#endif // KD_MD
 	ScanCode	c;
 	boolean		done,
 				buttondown,inrect;
@@ -3366,9 +3974,16 @@ US_ControlPanel(void)
 	UserItem	*ip;
 
 	c = LastScan;
+#ifndef KD_MD
 	if (c == sc_Escape)	// Map escape from game to Exit to DOS
 		c = sc_Q;
+#else // KD_MD
+	if (c == sc_Escape)					// the PC went to "Exit to DOS"
+		c = sc_None;
+	LastScan = sc_None;
+#endif // KD_MD
 
+#ifndef KD_MD
 	CA_UpLevel();
 	for (i = CONTROLS_LUMP_START;i <= CONTROLS_LUMP_END;i++)
 		CA_MarkGrChunk(i);
@@ -3376,9 +3991,14 @@ US_ControlPanel(void)
 	CA_MarkGrChunk(CTL_LSMASKPICM);
 	CA_CacheMarks("Options Screen", 0);
 
+#else // KD_MD
+	hint = KD_Hint(HINT_MENU);
+#endif // KD_MD
 	USL_SetUpCtlPanel();
 
+#ifndef KD_MD
 	US_SetPrintRoutines(VW_MeasurePropString,VWB_DrawPropString);
+#endif // KD_MD
 	fontcolor = F_BLACK;
 
 	VW_InitDoubleBuffer();
@@ -3398,7 +4018,12 @@ US_ControlPanel(void)
 	CursorBad = true;
 
 	CtlPanelButton = -1;
+#ifndef KD_MD
 	LastScan = c;
+#else // KD_MD
+	if (c)								// ignore buttons pressed while drawing
+		LastScan = c;
+#endif // KD_MD
 	USL_CheckScan(&i,&n);
 	if (CtlPanelButton == -1)
 		USL_DoHit(0,0);
@@ -3414,6 +4039,10 @@ US_ControlPanel(void)
 	)
 	{
 		VW_UpdateScreen();
+#ifdef KD_MD
+		if (KD_Cheats() && CtlPanels2[5] != CtlXPanels)
+			USL_SetUpCheats();
+#endif // KD_MD
 
 		buttondown = US_UpdateCursor();
 		inrect = USL_IsInRect(CursorX,CursorY,&i,&n);
@@ -3491,12 +4120,16 @@ US_ControlPanel(void)
 			buttondown = false;
 			IN_ClearKey(sc_RightArrow);
 		}
+#ifndef KD_MD
 		else if
 		(
 			IN_KeyDown(c = sc_Return)
 		|| 	IN_KeyDown(c = KbdDefs[0].button0)
 		|| 	IN_KeyDown(c = KbdDefs[0].button1)
 		)
+#else // KD_MD
+		else if (IN_KeyDown(c = sc_Return))
+#endif // KD_MD
 		{
 			IN_ClearKey(c);
 			if (inrect)
@@ -3528,8 +4161,10 @@ US_ControlPanel(void)
 		}
 		else if (USL_CheckScan(&i,&n))
 			;
+#ifndef KD_MD
 		else if (buttondown && inrect && USL_TrackItem(hiti,hitn))
 			USL_DoHit(hiti,hitn);
+#endif // KD_MD
 
 		if (LastScan == sc_Escape)
 		{
@@ -3540,6 +4175,7 @@ US_ControlPanel(void)
 		if (QuitToDos)
 			done = true;
 
+#ifndef KD_MD
 		if ((lastx != CursorX) || (lasty != CursorY))
 		{
 			lastx = CursorX;
@@ -3553,14 +4189,19 @@ US_ControlPanel(void)
 			USL_ShowHelp("Press F1 for Help");
 			fontcolor = F_BLACK;
 		}
+#endif // KD_MD
 	}
 
 	US_ShutCursor();
 
 	USL_TearDownCtlPanel();
+#ifdef KD_MD
+	KD_Hint(hint);
+#endif // KD_MD
 
 	if (QuitToDos)
 	{
+#ifndef KD_MD
 #if FRILLS
 		if (tedlevel)
 			TEDDeath();
@@ -3574,9 +4215,15 @@ US_ControlPanel(void)
 			VW_UpdateScreen();
 			Quit(nil);
 		}
+#else // KD_MD
+		QuitToDos = false;
+		Quit(nil);
+#endif // KD_MD
 	}
+#ifndef KD_MD
 
 	CA_DownLevel();
+#endif // KD_MD
 }
 
 //	High score routines
@@ -3694,7 +4341,9 @@ US_CheckHighScore(long score,word other)
 			Scores[i] = myscore;
 
 			n = i;
+#ifndef KD_MD
 			HighScoresDirty = true;
+#endif // KD_MD
 			break;
 		}
 	}
@@ -3703,5 +4352,9 @@ US_CheckHighScore(long score,word other)
 	VWB_Bar(0,0,MaxX,MaxY,FIRSTCOLOR);
 
 	US_DisplayHighScores(n);
+#ifdef KD_MD
+	if (n != -1)
+		KD_SaveConfig();
+#endif // KD_MD
 	IN_UserInput(5 * TickBase,false);
 }

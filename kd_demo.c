@@ -15,6 +15,7 @@
  * with this program; if not, write to the Free Software Foundation, Inc.,
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
+#ifndef KD_MD
 
 // KD_DEMO.C
 
@@ -51,6 +52,10 @@
 */
 
 //===========================================================================
+#else // KD_MD
+// Changed in 2026 for the Mega Drive / Genesis, see genesis.md
+#include "kd_def.h"
+#endif // KD_MD
 
 /*
 =====================
@@ -77,6 +82,7 @@ void NewGame (void)
 		gamestate.leveldone[i] = false;
 }
 
+#ifndef KD_MD
 //===========================================================================
 
 /*
@@ -103,6 +109,7 @@ int WaitOrKey (int vbls)
 }
 
 //===========================================================================
+#endif // KD_MD
 
 /*
 =====================
@@ -123,7 +130,9 @@ GameOver (void)
 	VW_UpdateScreen ();
 	IN_ClearKeysDown ();
 	IN_Ack ();
+#ifndef KD_MD
 
+#endif // KD_MD
 }
 
 
@@ -195,9 +204,16 @@ void StatusWindow (void)
 	IN_Ack();
 }
 
+#ifndef KD_MD
 boolean
 SaveGame(int file)
+#else // KD_MD
+
+// nothing to load: just show the level's name
+void LoadingBox (char *name)
+#endif // KD_MD
 {
+#ifndef KD_MD
 	word	i,size,compressed,expanded;
 	objtype	*o;
 	memptr	bigbuffer;
@@ -234,8 +250,15 @@ SaveGame(int file)
 
 	MM_FreePtr (&bigbuffer);
 	return(true);
+#else // KD_MD
+	US_CenterWindow (26,3);
+	US_PrintCentered (name);
+	VW_UpdateScreen ();
+	KD_WaitVBL (50);
+#endif // KD_MD
 }
 
+#ifndef KD_MD
 
 boolean
 LoadGame(int file)
@@ -325,8 +348,12 @@ LoadGame(int file)
 
 void
 ResetGame(void)
+#else // KD_MD
+void ResetGame (void)
+#endif // KD_MD
 {
 	NewGame ();
+#ifndef KD_MD
 
 	ca_levelnum--;
 	CA_ClearMarks();
@@ -415,6 +442,7 @@ ShowText(int offset,WindowRec *wr,char *s)
 	US_CPrint(s);
 	VW_UpdateScreen();
 	return(false);
+#endif // KD_MD
 }
 
 /*
@@ -425,9 +453,14 @@ ShowText(int offset,WindowRec *wr,char *s)
 =====================
 */
 
+#ifndef KD_MD
 void
 DemoLoop (void)
+#else // KD_MD
+void DemoLoop (void)
+#endif // KD_MD
 {
+#ifndef KD_MD
 	char		*s;
 	word		move;
 	longword	lasttime;
@@ -460,15 +493,21 @@ DemoLoop (void)
 // demo loop
 //
 	US_SetLoadSaveHooks(LoadGame,SaveGame,ResetGame);
+#endif // KD_MD
 	restartgame = gd_Continue;
+#ifndef KD_MD
 
 	if (findfirst("KDREAMS.CMP", &ffblk, 0) == -1)
 		Quit("Couldn't find KDREAMS.CMP");
+#endif // KD_MD
 
 	while (true)
 	{
+#ifndef KD_MD
 
+#endif // KD_MD
 		loadedgame = false;
+#ifndef KD_MD
 
 		FileName1 = "TITLESCR.LBM";
 		if (LoadLIBShape("KDREAMS.CMP", FileName1, &FileShape1))
@@ -478,15 +517,22 @@ DemoLoop (void)
 		if (LoadLIBShape("KDREAMS.CMP", FileName2, &FileShape2))
 			Quit("Can't load CREDITS SCREEN");
 #endif
+#endif // KD_MD
 
 		while (!restartgame && !loadedgame)
 		{
+#ifndef KD_MD
 
+#endif // KD_MD
 			VW_InitDoubleBuffer();
 			IN_ClearKeysDown();
+#ifdef KD_MD
+			KD_Hint (HINT_TITLE);
+#endif // KD_MD
 
 			while (true)
 			{
+#ifndef KD_MD
 
 				VW_SetScreen(0, 0);
 				MoveGfxDst(0, 200);
@@ -518,28 +564,46 @@ DemoLoop (void)
 #endif
 
 				displayofs = 0;
-				VWB_Bar(0,0,320,200,FIRSTCOLOR);
-				US_DisplayHighScores(-1);
-
-				if (IN_UserInput(TickBase * 6, false))
+#else // KD_MD
+				KD_Title ();
+				if (IN_UserInput(TickBase * 7, false))
 					break;
 
+#endif // KD_MD
+				VWB_Bar(0,0,320,200,FIRSTCOLOR);
+				US_DisplayHighScores(-1);
+#ifndef KD_MD
+
+#endif // KD_MD
+				if (IN_UserInput(TickBase * 6, false))
+					break;
+#ifndef KD_MD
+
+#endif // KD_MD
 			}
 
+#ifndef KD_MD
 			bufferofs = bufsave;
 			displayofs = dissave;
 
 			VW_FixRefreshBuffer();
+#else // KD_MD
+			US_InitRndT ();
+#endif // KD_MD
 			US_ControlPanel ();
 		}
 
 		if (!loadedgame)
 			NewGame();
 
+#ifndef KD_MD
 		FreeShape(&FileShape1);
 #if CREDITS
 		FreeShape(&FileShape2);
 #endif
+#else // KD_MD
+		KD_Hint (HINT_NONE);
+#endif // KD_MD
 		GameLoop();
 	}
 }
